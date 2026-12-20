@@ -1,0 +1,252 @@
+import * as T from 'three'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
+import {makeFace} from './face.js'
+import {makeOptic} from './optic.js'
+import {cast,clamp,smooth,mix} from './data.js'
+const V=(...a)=>new T.Vector3(...a), pi=Math.PI,sin=Math.sin
+const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+const load=async file=>(await gl.loadAsync('/models/'+file+'.glb')).scene
+const smoothTo=(v,tar,s,dt)=>v.lerp(tar,1-Math.exp(-s*dt))
+export function studio(){
+ const scene=new T.Scene()
+ const light=(color,p,x,y,z)=>{let l=new T.DirectionalLight(color,p);l.position.set(x,y,z);scene.add(l)}
+ scene.add(new T.HemisphereLight(0xfffaff,0xffded8,1.66))
+ light(0xfff2d8,1.85,-5,7,5);light(0xe4f6ff,.7,4,2,3);light(0xffedcc,2.1,1,3,-4)
+ return scene
+}
+export async function makeGun(){
+ const [group,support]=await Promise.all([load('weapon'),load('support')])
+ support.visible=false
+ const sight=makeOptic()
+ sight.position.set(-1.34,.337,0)
+ group.add(sight,support)
+ const accents=new Set()
+ group.traverse(o=>{if(o.isMesh){let m=o.material;if(m.name.startsWith('Accent'))accents.add(m)}})
+ return {group,support,sight,tint(i){for(let m of accents)m.color.set(cast[i].tone)}}
+}
+const joint=(o,n)=>o.getObjectByName(n)
+// A small swivelling perch follows the rail, with a transverse grip fixed to
+// the seat. The rider can lean, wave and let go independently of the mount.
+function makePerch(id){
+ const mount=new T.Group()
+ const rubber=new T.MeshStandardMaterial({color:0x202136,roughness:.65})
+ const metal=new T.MeshStandardMaterial({color:0x536179,metalness:.36,roughness:.38})
+ const stripe=new T.MeshStandardMaterial({color:cast[id].tone,roughness:.38})
+ const porcelain=new T.MeshStandardMaterial({color:0xf9f8ff})
+ function tube(a,b,r,mat,n=12){
+  const dir=b.clone().sub(a)
+  let m=new T.Mesh(new T.CylinderGeometry(r,r,dir.length(),n),mat)
+  m.position.lerpVectors(a,b,.5)
+  m.quaternion.setFromUnitVectors(down,dir.normalize())
+  mount.add(m)
+ }
+ tube(V(0,-.17,0),V(0,-.035,0),.39,metal,24)
+ tube(V(0,-.064,0),V(0,.022,0),.466,rubber,24)
+ tube(V(0,-.031,0),V(0,-.006,0),.47,stripe,24)
+ tube(V(0,-.065,.19),V(0,.172,.603),.074,metal)
+ const bar=(x,y,r,m)=>tube(V(x,.18,.603),V(y,.18,.603),r,m)
+ bar(-.54,.54,.055,rubber)
+ bar(-.117,.117,.081,stripe)
+ bar(-.039,.039,.083,porcelain)
+ for(let side of [-1,1]){
+  for(const x of [.143,.193])bar(side*x,side*(x+.021),.06,metal)
+  bar(side*.534,side*.579,.069,stripe)
+  bar(side*.579,side*.6,.056,rubber)
+ }
+ return mount
+}
+const blendPose=(list,t)=>{
+ let i=1
+ while(i<list.length-1 && t>list[i][0])i++
+ let a=list[i-1],b=list[i],f=smooth((t-a[0])/(b[0]-a[0]))
+ return a.slice(1).map((v,j)=>mix(v,b[j+1],f))
+}
+const down=V(0,-1,0),P=V(),B=V(),L=V(),Q=new T.Quaternion(),W=new T.Quaternion(),E=new T.Euler()
+const tipAngles=[1.31,1.42,1.5,1.54]
+const durations={
+ slap:1.39,cheer:1.1,palm:1.07,hit:.72,wave:1.48,shy:1.2,laugh:1.05,miss:.74,angry:.98,win:2.7,lose:2.6,
+ think:1.24,panic:1.02,rally:1.06,wince:.96,inspect:1.07,salute:1.09,smug:1.16,pout:1.21,rage:1.08,proud:1.31
+}
+// Wrist goals in character-space. Elbow plane bends away from the jacket.
+function solve(arm, dt, pos, rotation, flex, point, fast){
+ const {up,lo,hand,wrist,side,other,index,thumb,tips}=arm
+ if(!up || !lo || !hand)return
+ smoothTo(wrist,pos,fast?85:22,dt)
+ P.copy(wrist).sub(up.position)
+ let distance=clamp(P.length(),.04,1.0395)
+ P.normalize()
+ B.set(side*.92,-.9,-.35);B.addScaledVector(P,-P.dot(B)).normalize()
+ L.copy(P).multiplyScalar(distance*.5).addScaledVector(B,Math.sqrt(.52*.52-distance*distance*.25))
+ up.quaternion.setFromUnitVectors(down,L.normalize())
+ P.multiplyScalar(distance).addScaledVector(L,-.52)
+ Q.setFromUnitVectors(down,P.normalize())
+ lo.quaternion.copy(up.quaternion).invert().multiply(Q)
+ arm.orient.slerp(rotation,1-Math.exp(-(fast?68:25)*dt))
+ hand.quaternion.copy(Q.invert()).multiply(arm.orient)
+ const k=1-Math.exp(-dt*24)
+ const indexFlex=flex*(1-point)
+ if(other)other.rotation.x=mix(other.rotation.x,-1.26*flex,k)
+ if(index)index.rotation.x=mix(index.rotation.x,-1.2*indexFlex,k)
+ for(let i=0;i<tips.length;i++){
+   let tip=tips[i]
+   if(tip)tip.rotation.x=mix(tip.rotation.x,-tipAngles[i]*(i===0?indexFlex:flex),1-Math.exp(-dt*(19+i)))
+ }
+ if(thumb){
+   thumb.rotation.x=mix(thumb.rotation.x,-.33*flex,k)
+   thumb.rotation.y=mix(thumb.rotation.y,-side*.16*flex,k)
+   thumb.rotation.z=mix(thumb.rotation.z,-side*.59*flex,k)
+ }
+}
+export async function makePartner(id) {
+ const [head,body]=await Promise.all([load('head'+id),load('body'+id)])
+ const group=new T.Group(), doll=new T.Group(), neck=new T.Group(),perch=makePerch(id)
+ group.add(doll,perch);doll.add(body,neck);neck.add(head)
+ const face=makeFace(id);head.add(face.group)
+ const arms=['L','R'].map((s,i)=>{let side=i*2-1;return {side,up:joint(body,'Upper'+s),lo:joint(body,'Lower'+s), hand:joint(body,'Hand'+s), other:joint(body,'Fingers'+s),index:joint(body,'Index'+s), thumb:joint(body,'Thumb'+s),wrist:V(.45*side,.5,.68),orient:new T.Quaternion(),leg:joint(body,'Leg'+s),ear:joint(head,'Ear'+s),tail:joint(head,'Tail'+s)}})
+ const sprout=joint(head,'Sprout')
+ for(const arm of arms)arm.tips=['Index','Middle','Ring','Pinky'].map(n=>joint(body,n+'Tip'+(arm.side<0?'L':'R')))
+ const rotation=new T.Quaternion(),inverseDoll=new T.Quaternion()
+ const em={happy:0,anger:0,sad:0,surprise:0,blush:0,closed:0,talk:0,gazeX:0,gazeY:0,
+   think:0,panic:0,rally:0,wince:0,inspect:0,salute:0,smug:0,pout:0,rage:0,proud:0}
+ let reaction='',age=9, dur=0, amplitude=0, anim=0, bubbleTime=0, hopLag=0
+ function react(key,intensity=1){reaction=key;age=0;dur=durations[key]||1;amplitude=intensity;bubbleTime=dur*.54}
+ function update(t,dt,opt={}){
+  const {menu=false,lookX=0,lookY=0,recoil=0,still=false,slapReach=0,ads=0,hop=0}=opt
+  age+=dt;anim+=dt; const a=age, k=reaction, e=smooth(a/.105)*smooth((dur-a)/.23)
+  // The perch travels with the gun. Let the ears follow the hop a beat
+  // later and the rider compress on landing, including on a quick release.
+  hopLag=menu||still?0:mix(hopLag,hop,1-Math.exp(-dt*17))
+  const land=Math.max(0,hopLag-hop), focus=ads*(1-e), lean=(opt.lean||0)*(1-.73*ads)
+  const is=key=>k===key?e:0, happy=is('hit')+is('win')+is('cheer')+is('laugh')+is('shy'),palm=is('palm')+is('lose'),slap=is('slap'),wave=is('wave'),laugh=is('laugh'),angry=is('angry')+slap
+  const soft=is('miss'), blush=happy*(id===1?1:.8),ashamed=is('shy')
+  const think=is('think'),panic=is('panic'),rally=is('rally'),wince=is('wince'),inspect=is('inspect')
+  const salute=is('salute'),smug=is('smug'),pout=is('pout'),rage=is('rage'),proud=is('proud')
+  // Tie the arms, head, and hair to the same beats, with a delayed follow-through.
+  const flutter=sin(a*23),pump=sin(a*15-1),tremble=sin(a*32),huff=Math.max(0,sin(a*14-.9))
+  const push=smooth((a-.13)/.16)*(1-smooth((a-.49)/.29)),flinch=wince*(1-smooth((a-.29)/.42))
+  const emphasis=panic*Math.abs(flutter)+rally*(.65+.35*pump)+rage*Math.abs(tremble)*.54
+  const contact=think+wince+inspect+salute+smug
+  const idle=still?0:(1-e)*(1-ads)*Math.pow(Math.max(0,sin(anim*1.67+id)),8)
+  let u=t*(1+id*.044)+id, nod=sin(u*2.39), bounce=Math.max(0,sin(Math.min(a,.36)*pi/.36))*happy, hype=is('cheer')||is('win')
+  const facing=menu?1:clamp(e*(k==='hit'?.75:1)+.04),swing=k==='slap'?Math.max(0,smooth((a-.34)/.17)-smooth((a-1)/.26)):0
+  const lift=still?0:.025*nod-.17*palm+.097*bounce+.065*hype*Math.abs(sin(a*9))-.025*recoil+.082*wave-.048*focus-.135*land
+    +.119*emphasis+.085*proud+.045*salute-.081*think-.145*wince+.062*inspect*push-.072*pout*huff+.026*smug*flutter
+  doll.position.y=lift*.43
+  doll.rotation.x=.052*focus+.069*hop+.09*land-.066*proud+.045*think+.058*rage-.054*flinch
+  doll.rotation.z=(menu?-.04:0)+.025*sin(u*1.7)+lean*.23+.082*hype*sin(a*12)+.13*swing
+    +.075*panic*flutter+.064*rally*pump-.053*pout+.043*smug
+  inverseDoll.copy(doll.quaternion).invert()
+  // During the lunge the rider leaves her seat. Keep its mount on the rifle.
+  if(slapReach&&opt.perch){
+    perch.position.subVectors(opt.perch,group.position)
+      .applyQuaternion(W.copy(group.quaternion).invert()).divideScalar(group.scale.x)
+  }else perch.position.set(0,0,0)
+  perch.rotation.y=-.18*slapReach
+  perch.scale.setScalar(slapReach&&opt.rider?opt.rider/group.scale.x:1)
+  const headY=1.88+lift*.58
+  neck.position.set(-.07*wave,headY,.005+.11*palm+.14*slap)
+  neck.rotation.order='YXZ'
+  neck.rotation.y=(menu?.50:.045)+.058*sin(u*1.25)+.12*lookX+(menu?0:.38*facing)-palm*.21-.22*swing-.115*focus
+  neck.rotation.x=(menu?-.13:-.04)+.036*nod+.047*recoil+.31*palm-.14*bounce-.08*lookY-.18*laugh+.11*angry
+  neck.rotation.z=(menu?.065:0)+.056*sin(u*1.73)-.14*soft-.15*wave+.19*ashamed-.18*slap+.12*laugh*sin(a*21)+lean*.38
+  neck.rotation.y=mix(neck.rotation.y,.12,.8*contact)+.105*panic*flutter+.23*pout-.065*rage*tremble
+  neck.rotation.x+=.12*think-.15*panic+.17*flinch+.13*inspect*(1-push)+.085*salute*push-.17*proud-.095*pout+.12*rage
+  neck.rotation.z+=.208*think-.18*smug+.1*rally*pump-.125*pout+.057*rage*tremble
+  if(id===1)neck.rotation.z+=.117*idle
+  if(id===3)neck.rotation.x+=.067*idle
+  if(id===4)neck.rotation.y+=.13*idle
+  const tar={happy:clamp(happy+.58*wave+(menu?.18:0)),anger:clamp(angry+.43*palm*(id===0||id===3)),sad:clamp(soft+.7*palm*(id!==0)+.24*ashamed),surprise:clamp(soft*.4+wave*.15),blush:clamp(blush+.3*wave),closed:clamp(palm+ashamed*.42+laugh+hype*.88+happy*(amplitude>.7?.82:.05)*smooth((.4-a)/.14)),talk:(k==='slap'?.68:.39)*e*clamp((bubbleTime-a)*12)*(.62+.38*sin(31*a)),gazeX:menu?lookX*.55:(-.61+lookX*.61)*(1-facing),gazeY:menu?lookY*.55:(.33+lookY*.3)*(1-facing)}
+  tar.anger+=.18*focus
+  tar.surprise+=.38*hop*(1-e)
+  tar.gazeX=mix(tar.gazeX,-.84+.28*lookX,focus)
+  Object.assign(tar,{think,panic,rally,wince,inspect,salute,smug,pout,rage,proud})
+  tar.happy=clamp(tar.happy+.94*rally+.48*salute+.73*smug+.92*proud)
+  tar.anger=clamp(tar.anger+.21*inspect+.42*pout+rage)
+  tar.sad=clamp(tar.sad+.36*think+.37*panic+.63*wince+.42*pout)
+  tar.surprise=clamp(tar.surprise+panic+.15*think+.21*rally)
+  tar.blush=clamp(tar.blush+.42*panic+.58*rally+.63*smug+.66*pout+.51*rage+.78*proud)
+  tar.closed=clamp(tar.closed+flinch+.78*rally*smooth((pump-.13)/.76)+.5*proud*push+.21*inspect)
+  tar.talk=clamp(tar.talk+.4*panic+.36*rage+.28*rally)
+  tar.gazeX=clamp(tar.gazeX-.71*think+.42*panic*flutter-.84*pout+.26*smug,-1,1)
+  tar.gazeY=clamp(tar.gazeY+.73*think+.32*pout-.23*inspect,-1,1)
+  for(const key in em)em[key]=mix(em[key],tar[key],1-Math.exp(-dt*26))
+  face.update(t,dt,em)
+  if(sprout)sprout.rotation.z=.13*sin(u*3.1)+.24*recoil+.36*hopLag-.19*hop+.24*think+.32*panic*sin(a*23-1)-.2*pout+.16*rage*sin(a*32-.8)
+  const pointWeight=menu?0:1-smooth(ads*1.55)
+  for(const arm of arms){
+   const {side:s,leg,ear,tail}=arm
+   if(arm.up){
+    arm.up.position.x=s*(.45+(s<0?.075*wave+.04*(1-e)*pointWeight:0))
+    arm.up.position.y=.8+(s<0?.146*salute:0)
+    arm.up.position.z=.02+(s<0?.156*salute+.09*inspect:0)
+   }
+   if(leg){
+    leg.rotation.x=-.14+s*.17*sin(3.2*u)*(1-.7*ads)+.23*hype*sin(a*13)-(.51+.2*s)*hop+.32*land
+      +s*(.47*panic*flutter+.44*rally*pump+.18*rage*tremble+.12*smug)-.35*wince-.2*proud
+      -(s===1?.71*pout*huff:.25*think)-.28*(id===2?idle:0)*s*sin(u*11)
+    leg.rotation.z=s*(.147*hop+.13*panic+.08*rage+.065*proud)
+   }
+   if(ear)ear.rotation.z=s*(.038*sin(u*3+s)-.17*happy+.39*palm+.13*soft+.06*recoil+.133*wave*sin(16*a)+.3*hopLag-.18*hop
+     +.42*wince+.16*rally*sin(a*15-2)+.32*rage+.19*panic*sin(a*23-.8)-.115*proud+.1*think+(id===0&&s===1?.15*idle*sin(14*u):0))
+   if(tail)tail.rotation.z=s*(.068*sin(u*2.8+s)+.14*bounce+.1*recoil+.21*hopLag-.27*hop+.12*inspect*push+.21*pout*huff+.15*smug*sin(9*a))
+   let pos=V(s*.375,.419,.611).sub(doll.position).applyQuaternion(inverseDoll),flex=.88,point=0
+   rotation.setFromEuler(E.set(.53,-s*3.13,0,'YXZ')).premultiply(inverseDoll)
+   if(s<0&&pointWeight>0){
+    let reach=clamp(.19+.75*lookY+.23*lookX,-.12,.8)
+    pos.lerp(P.set(-1.47+.06*lookX,.962+reach*.70+.027*nod,(id===3?.87:.65)+.09*lookX),pointWeight)
+    rotation.slerp(W.setFromEuler(E.set(-.19,.43,-1.83-reach*.96,'YXZ')),pointWeight)
+    flex=mix(flex,1,pointWeight);point=pointWeight
+   }
+   if(e>.001){
+    let target,rot,fold=.18,extend=0
+    if(s<0&&slap){
+      const [x,y,z,rz,ry]=blendPose([[0,-.8,.62,.47,-1.3,0],[.28,-1.22,1.29,.21,-2.36,.3],[.43,-1.35,1.18,.06,-1.9,.55],[.55,-.58,1.14,1.01,-2.18,1.32],[.68,.39,1.06,.53,1.77,1.58],[.87,.36,1.08,.61,1.87,1.54],[.99,-.48,1.06,1.04,-1.96,1.24],[1.13,-1.39,1.03,.22,-1.5,.4],[1.39,-1.24,.94,.33,-1.62,0]],a)
+      target=V(x,y,z);rot=[0,ry,rz];fold=0
+      arm.hand?.scale.setScalar(1+1.63*(Math.exp(-((a-.56)**2)/.005)+Math.exp(-((a-.992)**2)/.005)))
+    }else if(slap){target=V(.77,.44,.49);rot=[-.43,-2.71,.32];fold=.97}
+    else if(palm&&s<0){
+      target=id===3?V(-.27,1.11,1.29):V(-.055,1.232,1.069)
+      rot=id===3?[-.35,3.08,2.70]:[-.17,3.01,2.71];fold=.08
+    }
+    else if(wave&&s<0){target=V(-1.5+.45*ads,1.22,.72);rot=[-.16,.48,-2.51+.31*sin(16*a)];fold=.05+.035*sin(16*a)}
+    else if(think&&s<0){target=V(.07,.914+.039*sin(a*9),.79);rot=[-.35,2.83,2.88];fold=.91;extend=.48}
+    else if(panic){
+      target=V(s*(1.28-.29*ads),.94+s*.39*flutter,.64)
+      rot=[-.19,.34,s*(2.27+.54*s*sin(a*23-.45))];fold=.05
+    }
+    else if(rally){
+      target=V(s*(.99-.14*ads),1.04+s*.35*pump,.73)
+      rot=[-.23,-s*.86,s*(2.77+s*.19*pump)];fold=1
+    }
+    else if(wince){
+      target=V(s*(.34+.084*(1-flinch)),1.28-.18*(1-flinch),1.14)
+      rot=[-.22,-s*3.08,s*3.05];fold=.025
+    }
+    else if(inspect&&s<0){
+      target=V(.116,1.12+.26*push,1.13)
+      rot=[-.36,2.91,-2.56];fold=.81;extend=1
+    }
+    else if(salute&&s<0){
+      target=V(-.753,1.73+.034*push,1.07)
+      rot=[-.31,2.94,-2.43];fold=.015
+    }
+    else if(smug&&s<0){
+      target=V(.079,.976+.04*flutter,.953)
+      rot=[-.1,2.77,3.04];fold=.99;extend=1
+    }
+    else if(pout){target=V(-s*.23,.656+s*.108,.526+s*.085);rot=[.02,-s*2.91,s*1.46];fold=.82}
+    else if(rage){target=V(s*.73,.922+.111*tremble,.81);rot=[-.29,-s*.47,s*2.99];fold=1}
+    else if(proud){target=V(s*.49,.444,.36);rot=[.28,-s*2.19,s*.67];fold=.88}
+    else if(ashamed||laugh){target=V(s*(laugh?.22:.28),1.275,.93);rot=[-.24,-s*2.7,s*2.95];fold=ashamed?.62:.35}
+    else if(hype){target=V(s*(1.23-.23*ads),1.11+.19*sin(14*a),.26);rot=[-.45,-s*.4,s*2.47];fold=.9}
+    else if((happy||soft||angry)&&s<0){target=V(-.74,.94+.15*bounce,.82);rot=[-.74,1.8,-2.92];fold=1}
+    if(target){pos.lerp(target,e);rotation.slerp(W.setFromEuler(E.set(...rot,'YXZ')),e);flex=mix(flex,fold,e);point=mix(point,extend,e)}
+   }
+   if(arm.hand&&(!slap||s>0))arm.hand.scale.setScalar(1+.47*wince+.23*panic+.19*rally+.27*rage+(s<0?.61*palm+.42*point+.39*wave+.4*salute:0))
+   if(arm.index)arm.index.scale.y=1+.13*point
+   solve(arm,dt,pos,rotation,flex,point,slap||focus>.55)
+  }
+ }
+ return {id,group,head,body,neck,update,react,face}
+}
