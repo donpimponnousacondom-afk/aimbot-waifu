@@ -1,0 +1,26 @@
+# Dependencies and local builds
+node_modules/
+.vite/
+release/
+.vercel/
+*.log
+coverage/
+test-results/
+playwright-report/
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Working files
+.DS_Store
+Thumbs.db
+*.blend[0-9]*
+*.blend@
+*.swp
+__pycache__/
+*.pyc
+/capture-work/
