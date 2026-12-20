@@ -28,7 +28,7 @@ function turntable(rig){
   return id=>accent.color.set(cast[id].tone)
 }
 
-export function makeStage(stage,canvas,portraits){
+export function makeStage(stage,canvas,portraits,cue){
   const params={alpha:true,antialias:true}
   const context=canvas.getContext('webgl2',params)
   const renderer=context?new T.WebGLRenderer({canvas,context,...params}):new SoftwareRenderer(canvas)
@@ -163,7 +163,7 @@ export function makeStage(stage,canvas,portraits){
     if(queue.length)portrait(queue.shift(),t)
     if(spin)turn(dt*.72,0)
     rig.rotation.y=yaw
-    if(actor)actor.update(t,dt,{menu:true})
+    if(actor)actor.update(t,dt,{menu:true,cue})
     // Leave room for Momo's ears and keep the near edge of the base
     // inside the frame as the camera tilts below the platform.
     const lift=1.30+Math.max(0,zoom-1)*.66

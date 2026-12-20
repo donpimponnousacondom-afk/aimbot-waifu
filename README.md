@@ -13,12 +13,20 @@ These are Chromium captures of the game. Select either animation for the full MP
 
 ## Meet the coaches in 3D
 
-The [character viewer](https://aimpop.vercel.app/viewer/) lets you play all 21 reactions on any of the five coaches right in your browser. No installation or missed shots required.
+The [character viewer](https://aimpop.vercel.app/viewer/) lets you play 21 shared reactions on each of the five coaches, plus two of Nami’s own. No installation or missed shots required.
 
-[Yuzu facepalms](https://aimpop.vercel.app/viewer/?id=0&pose=palm) · [Nami thinks](https://aimpop.vercel.app/viewer/?id=1&pose=think) · [Momo rallies](https://aimpop.vercel.app/viewer/?id=2&pose=rally) · [Sora inspects](https://aimpop.vercel.app/viewer/?id=3&pose=inspect) · [Rei looks smug](https://aimpop.vercel.app/viewer/?id=4&pose=smug)
+[Yuzu facepalms](https://aimpop.vercel.app/viewer/?id=0&pose=palm) · [Nami dusts the lens](https://aimpop.vercel.app/viewer/?id=1&pose=fluff) · [Momo rallies](https://aimpop.vercel.app/viewer/?id=2&pose=rally) · [Sora inspects](https://aimpop.vercel.app/viewer/?id=3&pose=inspect) · [Rei looks smug](https://aimpop.vercel.app/viewer/?id=4&pose=smug)
 
 * Drag or swipe to rotate, or turn on automatic rotation. Zoom with the wheel, a pinch or the + and − buttons. With the model focused, use the arrow keys to rotate and Home to reset.
 * Pick a reaction, replay it or turn on **Loop**. Tap the speaker for sound. **Copy link** shares the selected coach and reaction.
+
+### Nami’s field experiment
+
+[<img src="reference/AIMPOP-Nami.webp" width="328" alt="Nami watches a fuzzy foxtail, swishes it at the camera and gives a salute.">](https://github.com/donpimponnousacondom-afk/aimbot-waifu/raw/refs/heads/main/reference/AIMPOP-Nami.mp4)
+
+[Watch with sound](reference/AIMPOP-Nami.mp4) · [Foxtail](https://aimpop.vercel.app/viewer/?id=1&pose=fluff) · [Ta-da!](https://aimpop.vercel.app/viewer/?id=1&pose=brag) · [Salute](https://aimpop.vercel.app/viewer/?id=1&pose=salute)
+
+Pick Nami in the lobby and watch her try to clean your screen. Click her again for the tail wag. In a round, let the first target expire and she’ll try a shorter swish beside the rifle. [See how the hand and stem move together](docs/models.md#animate-a-handheld-prop).
 
 ## Run locally
 
@@ -159,7 +167,7 @@ npm run test:camera
 npm run test:online
 ```
 
-The [viewer test](test/viewer.cjs) opens the production build in Chromium. It triggers all 105 coach and reaction combinations, checks rotation and playback controls, then opens a shared reaction link on a simulated phone.
+The [viewer test](test/viewer.cjs) opens the production build in Chromium. It triggers all 107 coach and reaction combinations, checks rotation and playback controls, then opens a shared reaction link on a simulated phone.
 
 The proof test compares three full rounds to the server replay. The online test uses two independent browser contexts, the actual HTTP handler and an in-memory storage adapter. It checks the public name, active count, verification receipt and podium without adding a test player to the real board.
 
@@ -180,7 +188,7 @@ npm run build
 
 Set CHROMIUM to the path to an existing Chromium executable to use that browser instead. For a new version of the card, update the JPEG filename in the capture script and the image URLs in `index.html` and `viewer/index.html` together.
 
-## Record a gameplay clip
+## Record a gameplay or character clip
 
 Install Playwright and its Chromium browser as described above. With a current build, FFmpeg and ffprobe on your path, run the following in a POSIX shell.
 
@@ -189,6 +197,8 @@ sh art/record.sh
 ```
 
 The [capture script](art/capture-demo.cjs) opens a local, unranked round, fixes the target positions and advances the game clock at 30 frames per second. It plays the right-click sequence, fires a bullseye and triggers Yuzu’s slap. Change the mouse positions and shot frames there to direct another take. The [audio renderer](art/render-audio.cjs) plays the recorded sound events through the game’s Web Audio synthesizer. The result is `capture-work/AIMPOP-Shoulder.mp4`. The checked-in movies stay intact.
+
+To record Nami, run `sh art/record.sh nami`. The [character capture](art/capture-nami.cjs) frames the viewer as a square, hides the controls, and triggers the three poses on a fixed clock. Change the frame numbers in `shots` and the matching sound offsets in `events` together. The output is `capture-work/AIMPOP-Nami.mp4`.
 
 ## License and credits
 

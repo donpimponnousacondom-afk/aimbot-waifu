@@ -3,6 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {makeFace} from './face.js'
 import {makeOptic} from './optic.js'
+import {makeFoxtail} from './foxtail.js'
 import {cast,clamp,smooth,mix} from './data.js'
 const V=(...a)=>new T.Vector3(...a), pi=Math.PI,sin=Math.sin
 const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
@@ -68,6 +69,8 @@ export const durations={
  slap:1.39,cheer:1.1,palm:1.07,hit:.72,wave:1.48,shy:1.2,laugh:1.05,miss:.74,angry:.98,win:2.7,lose:2.6,
  think:1.24,panic:1.02,rally:1.06,wince:.96,inspect:1.07,salute:1.09,smug:1.16,pout:1.21,rage:1.08,proud:1.31
 }
+const namiDurations={...durations,fluff:4.08,brag:2.36,salute:1.88}
+export const timingsFor=id=>id===1?namiDurations:durations
 // Wrist goals in character-space. Elbow plane bends away from the jacket.
 function solve(arm, dt, pos, rotation, flex, point, fast){
  const {up,lo,hand,wrist,side,other,index,thumb,tips}=arm
@@ -105,15 +108,21 @@ export async function makePartner(id) {
  const face=makeFace(id);head.add(face.group)
  const arms=['L','R'].map((s,i)=>{let side=i*2-1;return {side,up:joint(body,'Upper'+s),lo:joint(body,'Lower'+s), hand:joint(body,'Hand'+s), other:joint(body,'Fingers'+s),index:joint(body,'Index'+s), thumb:joint(body,'Thumb'+s),wrist:V(.45*side,.5,.68),orient:new T.Quaternion(),leg:joint(body,'Leg'+s),ear:joint(head,'Ear'+s),tail:joint(head,'Tail'+s)}})
  const sprout=joint(head,'Sprout')
+ const timings=timingsFor(id)
+ const fluke=id===1&&joint(body,'TailR')
+ const foxtail=id===1&&makeFoxtail(arms[1].hand)
  for(const arm of arms)arm.tips=['Index','Middle','Ring','Pinky'].map(n=>joint(body,n+'Tip'+(arm.side<0?'L':'R')))
  const rotation=new T.Quaternion(),inverseDoll=new T.Quaternion()
  const em={happy:0,anger:0,sad:0,surprise:0,blush:0,closed:0,talk:0,gazeX:0,gazeY:0,
-   think:0,panic:0,rally:0,wince:0,inspect:0,salute:0,smug:0,pout:0,rage:0,proud:0}
+   think:0,panic:0,rally:0,wince:0,inspect:0,salute:0,smug:0,pout:0,rage:0,proud:0,fluff:0,brag:0}
  let reaction='',age=9, dur=0, amplitude=0, anim=0, bubbleTime=0, hopLag=0
- function react(key,intensity=1){reaction=key;age=0;dur=durations[key]||1;amplitude=intensity;bubbleTime=dur*.54}
+ function react(key,intensity=1){reaction=key;age=0;dur=timings[key]||1;amplitude=intensity;bubbleTime=dur*.54}
  function update(t,dt,opt={}){
   const {menu=false,lookX=0,lookY=0,recoil=0,still=false,slapReach=0,ads=0,hop=0}=opt
-  age+=dt;anim+=dt; const a=age, k=reaction, e=smooth(a/.105)*smooth((dur-a)/.23)
+  // Keep the longer viewer routine out of the sight line of a live round.
+  const last=age,k=reaction
+  age+=dt*(menu||id!==1?1:k==='fluff'?2.78:k==='brag'?1.83:1)
+  anim+=dt; const a=age,e=smooth(a/.105)*smooth((dur-a)/.23)
   // The perch travels with the gun. Let the ears follow the hop a beat
   // later and the rider compress on landing, including on a quick release.
   hopLag=menu||still?0:mix(hopLag,hop,1-Math.exp(-dt*17))
@@ -121,7 +130,20 @@ export async function makePartner(id) {
   const is=key=>k===key?e:0, happy=is('hit')+is('win')+is('cheer')+is('laugh')+is('shy'),palm=is('palm')+is('lose'),slap=is('slap'),wave=is('wave'),laugh=is('laugh'),angry=is('angry')+slap
   const soft=is('miss'), blush=happy*(id===1?1:.8),ashamed=is('shy')
   const think=is('think'),panic=is('panic'),rally=is('rally'),wince=is('wince'),inspect=is('inspect')
-  const salute=is('salute'),smug=is('smug'),pout=is('pout'),rage=is('rage'),proud=is('proud')
+  const smug=is('smug'),pout=is('pout'),rage=is('rage'),proud=is('proud')
+  const bow=id===1?is('salute')*(1-smooth((a-.34)/.28)):0
+  const salute=is('salute')-bow
+  const fluff=id===1?is('fluff'):0,brag=id===1?is('brag'):0
+  const peer=fluff*(1-smooth((a-1.11)/.49)),giggle=fluff*smooth((a-3.13)/.24)
+  const sweep=fluff*smooth((a-1.33)/.45)*smooth((3.30-a)/.39)
+  const flick=sweep*Math.sin((a-1.94)*7.2)
+  const wiggle=fluff*sin(10.3*a),wag=brag*sin(11*a)
+  const follow=sweep*sin((a-2.056)*7.2)
+  const taDa=brag*smooth((a-1.19)/.14)*smooth((2.09-a)/.19)
+  if(menu&&opt.cue){
+    if(sweep)for(const beat of [1.94,2.38,2.81])if(last<beat&&a>=beat)opt.cue('swish',beat===2.38?-1:1)
+    if(brag&&last<1.23&&a>=1.23)opt.cue('taDa')
+  }
   // Tie the arms, head, and hair to the same beats, with a delayed follow-through.
   const flutter=sin(a*23),pump=sin(a*15-1),tremble=sin(a*32),huff=Math.max(0,sin(a*14-.9))
   const push=smooth((a-.13)/.16)*(1-smooth((a-.49)/.29)),flinch=wince*(1-smooth((a-.29)/.42))
@@ -132,10 +154,12 @@ export async function makePartner(id) {
   const facing=menu?1:clamp(e*(k==='hit'?.75:1)+.04),swing=k==='slap'?Math.max(0,smooth((a-.34)/.17)-smooth((a-1)/.26)):0
   const lift=still?0:.025*nod-.17*palm+.097*bounce+.065*hype*Math.abs(sin(a*9))-.025*recoil+.082*wave-.048*focus-.135*land
     +.119*emphasis+.085*proud+.045*salute-.081*think-.145*wince+.062*inspect*push-.072*pout*huff+.026*smug*flutter
+    -.13*bow+.088*brag+.03*wag+.101*taDa+.05*peer+.08*giggle*Math.abs(sin(14*a))
   doll.position.y=lift*.43
   doll.rotation.x=.052*focus+.069*hop+.09*land-.066*proud+.045*think+.058*rage-.054*flinch
+    +.08*bow-.065*brag+.062*sweep
   doll.rotation.z=(menu?-.04:0)+.025*sin(u*1.7)+lean*.23+.082*hype*sin(a*12)+.13*swing
-    +.075*panic*flutter+.064*rally*pump-.053*pout+.043*smug
+    +.075*panic*flutter+.064*rally*pump-.053*pout+.043*smug+.035*wag-.044*flick-.04*peer
   inverseDoll.copy(doll.quaternion).invert()
   // During the lunge the rider leaves her seat. Keep its mount on the rifle.
   if(slapReach&&opt.perch){
@@ -153,7 +177,11 @@ export async function makePartner(id) {
   neck.rotation.y=mix(neck.rotation.y,.12,.8*contact)+.105*panic*flutter+.23*pout-.065*rage*tremble
   neck.rotation.x+=.12*think-.15*panic+.17*flinch+.13*inspect*(1-push)+.085*salute*push-.17*proud-.095*pout+.12*rage
   neck.rotation.z+=.208*think-.18*smug+.1*rally*pump-.125*pout+.057*rage*tremble
-  if(id===1)neck.rotation.z+=.117*idle
+  if(id===1){
+   neck.rotation.y+=.36*peer+.094*follow+.036*wag
+   neck.rotation.x+=.12*bow-.095*peer-.19*brag+.056*taDa+.089*sweep-.09*giggle
+   neck.rotation.z+=.117*idle-.14*peer+.03*wiggle+.042*wag+.144*giggle+.05*salute
+  }
   if(id===3)neck.rotation.x+=.067*idle
   if(id===4)neck.rotation.y+=.13*idle
   const tar={happy:clamp(happy+.58*wave+(menu?.18:0)),anger:clamp(angry+.43*palm*(id===0||id===3)),sad:clamp(soft+.7*palm*(id!==0)+.24*ashamed),surprise:clamp(soft*.4+wave*.15),blush:clamp(blush+.3*wave),closed:clamp(palm+ashamed*.42+laugh+hype*.88+happy*(amplitude>.7?.82:.05)*smooth((.4-a)/.14)),talk:(k==='slap'?.68:.39)*e*clamp((bubbleTime-a)*12)*(.62+.38*sin(31*a)),gazeX:menu?lookX*.55:(-.61+lookX*.61)*(1-facing),gazeY:menu?lookY*.55:(.33+lookY*.3)*(1-facing)}
@@ -161,6 +189,7 @@ export async function makePartner(id) {
   tar.surprise+=.38*hop*(1-e)
   tar.gazeX=mix(tar.gazeX,-.84+.28*lookX,focus)
   Object.assign(tar,{think,panic,rally,wince,inspect,salute,smug,pout,rage,proud})
+  Object.assign(tar,{brag,fluff})
   tar.happy=clamp(tar.happy+.94*rally+.48*salute+.73*smug+.92*proud)
   tar.anger=clamp(tar.anger+.21*inspect+.42*pout+rage)
   tar.sad=clamp(tar.sad+.36*think+.37*panic+.63*wince+.42*pout)
@@ -170,9 +199,22 @@ export async function makePartner(id) {
   tar.talk=clamp(tar.talk+.4*panic+.36*rage+.28*rally)
   tar.gazeX=clamp(tar.gazeX-.71*think+.42*panic*flutter-.84*pout+.26*smug,-1,1)
   tar.gazeY=clamp(tar.gazeY+.73*think+.32*pout-.23*inspect,-1,1)
+  if(id===1){
+   tar.happy=clamp(tar.happy+.71*bow+.94*giggle+.34*brag+.25*salute)
+   tar.closed=clamp(tar.closed+bow+giggle)
+   tar.blush=clamp(tar.blush+.52*is('salute')+.42*fluff+.36*giggle+.66*brag)
+   tar.gazeX=mix(tar.gazeX,.86*peer+.84*follow+.13*wiggle,fluff)
+   tar.gazeY=mix(tar.gazeY,.68*peer-.38*sweep-.48*brag,fluff+brag)
+   tar.talk=mix(tar.talk,taDa*(.87+.13*sin(21*a))+.56*giggle,brag+fluff+is('salute'))
+   if(fluke){
+    fluke.rotation.z=.09*sin(u*2.7)+.09*(happy+fluff)+.14*brag+.32*wag+.16*salute+.1*wiggle+.17*happy*sin(a*16)
+    fluke.rotation.y=.076*sin(u*2.7-.64)+.083*brag*sin(a*11-.8)
+   }
+  }
   for(const key in em)em[key]=mix(em[key],tar[key],1-Math.exp(-dt*26))
   face.update(t,dt,em)
   if(sprout)sprout.rotation.z=.13*sin(u*3.1)+.24*recoil+.36*hopLag-.19*hop+.24*think+.32*panic*sin(a*23-1)-.2*pout+.16*rage*sin(a*32-.8)
+  if(sprout&&id===1)sprout.rotation.z+=.16*fluff*sin(10.3*a-.73)+.16*brag*sin(11*a-.7)-.16*salute
   const pointWeight=menu?0:1-smooth(ads*1.55)
   for(const arm of arms){
    const {side:s,leg,ear,tail}=arm
@@ -185,16 +227,22 @@ export async function makePartner(id) {
     leg.rotation.x=-.14+s*.17*sin(3.2*u)*(1-.7*ads)+.23*hype*sin(a*13)-(.51+.2*s)*hop+.32*land
       +s*(.47*panic*flutter+.44*rally*pump+.18*rage*tremble+.12*smug)-.35*wince-.2*proud
       -(s===1?.71*pout*huff:.25*think)-.28*(id===2?idle:0)*s*sin(u*11)
+      +s*(.17*wag+.2*fluff*sin(6.7*a))-.23*brag-.23*giggle
     leg.rotation.z=s*(.147*hop+.13*panic+.08*rage+.065*proud)
    }
    if(ear)ear.rotation.z=s*(.038*sin(u*3+s)-.17*happy+.39*palm+.13*soft+.06*recoil+.133*wave*sin(16*a)+.3*hopLag-.18*hop
      +.42*wince+.16*rally*sin(a*15-2)+.32*rage+.19*panic*sin(a*23-.8)-.115*proud+.1*think+(id===0&&s===1?.15*idle*sin(14*u):0))
    if(tail)tail.rotation.z=s*(.068*sin(u*2.8+s)+.14*bounce+.1*recoil+.21*hopLag-.27*hop+.12*inspect*push+.21*pout*huff+.15*smug*sin(9*a))
+   if(id===1){
+    if(ear)ear.rotation.z+=s*(.17*bow-.13*salute+.122*wiggle+.164*wag-.13*giggle)
+    if(tail)tail.rotation.z+=s*(.035*sin(u*2+s)+.065*brag*sin(a*11-1)+.05*fluff*sin(a*7.2-1))
+   }
    let pos=V(s*.375,.419,.611).sub(doll.position).applyQuaternion(inverseDoll),flex=.88,point=0
    rotation.setFromEuler(E.set(.53,-s*3.13,0,'YXZ')).premultiply(inverseDoll)
    if(s<0&&pointWeight>0){
     let reach=clamp(.19+.75*lookY+.23*lookX,-.12,.8)
-    pos.lerp(P.set(-1.47+.06*lookX,.962+reach*.70+.027*nod,(id===3?.87:.65)+.09*lookX),pointWeight)
+    const clearance=id===3?.87:id===1?.79:.65
+    pos.lerp(P.set(-1.47+.06*lookX,.962+reach*.70+.027*nod,clearance+.09*lookX),pointWeight)
     rotation.slerp(W.setFromEuler(E.set(-.19,.43,-1.83-reach*.96,'YXZ')),pointWeight)
     flex=mix(flex,1,pointWeight);point=pointWeight
    }
@@ -227,9 +275,25 @@ export async function makePartner(id) {
       target=V(.116,1.12+.26*push,1.13)
       rot=[-.36,2.91,-2.56];fold=.81;extend=1
     }
+    else if(fluff&&s>0){
+      // Raise, study, then brush across the lens. During play keep the
+      // wrist by her shoulder and only swish on the outside of the rifle.
+      target=V(1.25-(menu?.49:.12)*sweep+.15*flick,.967+.067*wiggle+.084*sweep,.54+(menu?.38:.12)*sweep)
+      rot=[.34+.215*wiggle-.29*sweep,2.03+(menu?.56:.18)*flick-.115*sweep,-1.49+(menu?1.03:.49)*sweep]
+      fold=.96
+    }
+    else if((brag||bow||(id===1&&salute))&&(s>0||!salute)){
+      target=V(s*.624,.583+.047*taDa,.163);rot=[.23,-s*2.23,s*.83];fold=.92
+    }
     else if(salute&&s<0){
       target=V(-.753,1.73+.034*push,1.07)
       rot=[-.31,2.94,-2.43];fold=.015
+      if(id===1){
+        const lift=smooth((a-.32)/.3)
+        target.set(-.86,1.88,1.011).lerp(V(-.624,.583,.163),1-lift)
+        rot=[mix(.23,-.18,lift),mix(2.23,2.53,lift),mix(-.83,-2.39,lift)]
+        fold=mix(.92,.015,lift)
+      }
     }
     else if(smug&&s<0){
       target=V(.079,.976+.04*flutter,.953)
@@ -247,6 +311,7 @@ export async function makePartner(id) {
    if(arm.index)arm.index.scale.y=1+.13*point
    solve(arm,dt,pos,rotation,flex,point,slap||focus>.55)
   }
+  if(foxtail)foxtail(a,fluff*smooth((a-.07)/.24)*(menu?1:.72-.17*ads),menu?sweep:0)
  }
  return {id,group,head,body,neck,update,react,face}
 }

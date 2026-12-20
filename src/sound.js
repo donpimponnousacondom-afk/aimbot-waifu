@@ -120,10 +120,16 @@ export function makeSound() {
     rage:[[8,12,8,3,.179,.023],[16,20,9,0,.116]],
     proud:[[7,15,13,2,.115,.038],[13,19,16,0,.193]]
   }
+  // The animation cues the open vowels separately from the chin lift.
+  const namiCalls={
+    fluff:[[6,9,16,3,.19,.01,.9]],
+    brag:[[11,16,14,2,.11,.025],[15,19,17,1,.128]],
+    taDa:[[12,16,14,0,.093,.027,.84],[17,20,16,0,.215]]
+  }
   const formants=[[875,1540,3220],[470,2550,3390],[570,1060,2950],[350,1020,2460]]
   function chirp(t,i,name) {
     if(t<nextVoice) return
-    const syllables=name==='wave'?greetings[i]:calls[name]
+    const syllables=name==='wave'?greetings[i]:calls[name]??(i===1?namiCalls[name]:null)
     if(!syllables) return
     nextVoice=t+.52
     const pitch=[51,53,55,49,48][i] + rand(-.45,.45)
@@ -181,6 +187,14 @@ export function makeSound() {
         ping(t,76,.08,.12)
         ping(t+.05,[81,83,86,79,78][i],.075,.18)
         break
+      case 'swish': {
+        if(i!==1)return
+        // A soft low puff and a finer rustle follow the tip across the lens.
+        const side=value<0?-1:1, p=rand(.91,1.09)
+        hiss(t,1150*p,.21,.159,.59,pan(-.21*side),.053)
+        hiss(t+.019,3640*p,.175,.073,.86,pan(.28*side),.065)
+        break
+      }
       case 'start':
         ;[57,64,69,76].forEach((n,j)=>ping(t+j*.052,n,.12))
         break

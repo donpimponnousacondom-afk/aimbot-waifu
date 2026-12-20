@@ -1,6 +1,7 @@
 import './style.css'
 import {leaderboard} from './online.js'
 import {makeCoach} from './reactions.js'
+import {timingsFor} from './partner.js'
 import {cast,modes,clamp,smooth} from './data'
 import {fillIcons,icon} from './icons'
 import {viewport} from './world'
@@ -41,7 +42,7 @@ async function select(i,first=false){
  let req=++requestNumber
  i=(i+5)%5;settings.id=i;save()
  const c=cast[i]
- $('#openViewer').href='/viewer/?id='+i
+ $('#openViewer').href='/viewer/?id='+i+(c.intro==='fluff'?'&pose=fluff':'')
  $('#openViewer').setAttribute('aria-label','Open 3D Viewer with '+c.name)
  $$('.card').forEach((el,j)=>el.setAttribute('aria-pressed',j===i))
  document.body.style.setProperty('--tint',c.paper);document.body.style.setProperty('--accent',c.tone)
@@ -52,7 +53,8 @@ async function select(i,first=false){
   if(!await world.select(i)||req!==requestNumber)return
   document.body.classList.add('ready')
   ready=true;startBtn.disabled=false
-  if(!first){say('wave');world.react(c.intro)}
+  if(!first)say(c.intro==='fluff'?'fluff':'wave')
+  if(!first||c.intro==='fluff')world.react(c.intro)
  }catch(err){console.error(err);toast('Couldn’t load '+c.name+'. Select her to retry.')}
 }
 function modalOpen(type,html,closable=true){
@@ -168,7 +170,7 @@ function tease(){
  audio.unlock()
  const cue=respond({event:'tease'})
  world.react(cue.pose,cue.intensity);say(cue.sound)
- speech(cue.text);customQuip=time+1.85
+ speech(cue.text);customQuip=time+Math.max(1.85,timingsFor(settings.id)[cue.pose])
 }
 stage.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tease()}}
 stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);dragX=e.clientX;delta=0;dragging=true}
@@ -190,7 +192,7 @@ function frame(ms){
 async function init(){
  selectMode(settings.mode)
  try{
-  world=viewport()
+  world=viewport(say)
   play=playfield({world,settings,say,respond,pause,finish,getSeed:online.getSeed,checkpoint:online.checkpoint,isRunning:()=>state==='running'})
   requestAnimationFrame(frame)
   await select(settings.id,true)

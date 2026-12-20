@@ -22,6 +22,7 @@ To edit the code, run `npm ci` and `npm run dev` from the repository root. At th
   const scene = studio()
   const actor = await makePartner(0)
   scene.add(actor.group)
+  actor.group.rotation.y = -.43
   const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 40)
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
   document.body.append(renderer.domElement)
@@ -47,12 +48,12 @@ To edit the code, run `npm ci` and `npm run dev` from the repository root. At th
 </script>
 ```
 
-For another Three.js project, bring over [partner.js](../src/partner.js), [face.js](../src/face.js), [optic.js](../src/optic.js) and [data.js](../src/data.js) together. Use the Three.js version from [package.json](../package.json). Serve the matching pair of GLBs under `/models/` or change the `load` helper in `partner.js` to your own asset base. A standalone character needs only its own pair. This minimal example omits the rifle, game logic, speech and sound.
+For another Three.js project, bring over [partner.js](../src/partner.js), [face.js](../src/face.js), [foxtail.js](../src/foxtail.js), [optic.js](../src/optic.js) and [data.js](../src/data.js) together. Use the Three.js version from [package.json](../package.json). Serve the matching pair of GLBs under `/models/` or change the `load` helper in `partner.js` to your own asset base. A standalone character needs only its own pair. This minimal example omits the rifle, game logic, speech and sound.
 
 | ID | Character | Head | Body | Try this pose |
 | --- | --- | --- | --- | --- |
 | 0 | Yuzu | [head0.glb](../public/models/head0.glb) | [body0.glb](../public/models/body0.glb) | [`palm`](https://aimpop.vercel.app/viewer/?id=0&pose=palm) |
-| 1 | Nami | [head1.glb](../public/models/head1.glb) | [body1.glb](../public/models/body1.glb) | [`think`](https://aimpop.vercel.app/viewer/?id=1&pose=think) |
+| 1 | Nami | [head1.glb](../public/models/head1.glb) | [body1.glb](../public/models/body1.glb) | [`fluff`](https://aimpop.vercel.app/viewer/?id=1&pose=fluff) |
 | 2 | Momo | [head2.glb](../public/models/head2.glb) | [body2.glb](../public/models/body2.glb) | [`rally`](https://aimpop.vercel.app/viewer/?id=2&pose=rally) |
 | 3 | Sora | [head3.glb](../public/models/head3.glb) | [body3.glb](../public/models/body3.glb) | [`inspect`](https://aimpop.vercel.app/viewer/?id=3&pose=inspect) |
 | 4 | Rei | [head4.glb](../public/models/head4.glb) | [body4.glb](../public/models/body4.glb) | [`smug`](https://aimpop.vercel.app/viewer/?id=4&pose=smug) |
@@ -110,11 +111,20 @@ In [partner.js](../src/partner.js), `solve` uses two equal-length segments to pl
 
 **Tune the grip in two places.** The transverse bar in `makePerch` sits at Y = 0.18, Z = 0.603. The resting wrist targets start at (±0.375, 0.419, 0.611). The vertical gap lets the fingers curl around the bar. The code compensates for the doll's lean before solving the arms. If you move the bar, move both wrist targets by the same amount, then check pointing and the return from a reaction.
 
+## Animate a handheld prop
+
+Open [Nami’s foxtail](https://aimpop.vercel.app/viewer/?id=1&pose=fluff), turn on Loop and drag to a side view. The camera stays put. Her hand moves toward you, the stem bends and the tuft gets larger as it reaches the lens.
+
+* In [foxtail.js](../src/foxtail.js), `makeFoxtail` attaches a group to `HandR`. The grip starts at (0, −0.153, 0.119) in hand coordinates. Its local Y points through the thumb side of the fist. For another prop, keep that mount and replace the geometry above it.
+* The tuft combines a tapered core with 1,480 seeded blades in one mesh. Seven short joints bend with progressively more delay. Try changing the 0.023 second delay per joint, then replay at a side angle. Both renderers use the same static mesh.
+* In [partner.js](../src/partner.js), `fluff` controls the wrist, eyes and head. Passing `{ menu: true }` to `update` enables the long sweep. In play, a shorter swing keeps the tuft on the outside of the shoulder. Changing reactions hides it immediately. Use the optional `cue(name, pan)` callback for the swishes and the second syllable of [Ta-da!](https://aimpop.vercel.app/viewer/?id=1&pose=brag).
+* Look up `TailR` on the **body** to wag Nami’s whale tail. The **head** has its own `TailR` and `TailL` for the two curls. Resolve each joint from its own model so the names stay unambiguous.
+
 ## Change a reaction
 
 [reactions.js](../src/reactions.js) chooses a pose, line, sound and intensity. [partner.js](../src/partner.js) blends that pose into the body and face. For a first edit, replace a single entry in a character's `miss` pool with `['wince', 'I felt that one.']`. Reusing a known pose gives you the timing, hands, face and sound together.
 
-To make a new pose, add its duration, compute its weight with `is('yourPose')`, then use that weight to drive the head, face and arm targets. Wrist rotations use the `YXZ` Euler order. Set `fold` near zero for open fingers or one for a fist. Set `extend` to one to free the index. Add a sound cue in [sound.js](../src/sound.js) or map the pose to an existing cue in `makeCoach`.
+To make a new pose, add its duration to `durations` for everyone or to the character’s own table in `timingsFor(id)`. Add its button label in [viewer.js](../viewer/viewer.js) and its icon in [glyphs.js](../viewer/glyphs.js). Compute its weight with `is('yourPose')`, then use that weight to drive the head, face and arm targets. Wrist rotations use the `YXZ` Euler order. Set `fold` near zero for open fingers or one for a fist. Set `extend` to one to free the index. Add a sound cue in [sound.js](../src/sound.js) or map the pose to an existing cue in `makeCoach`.
 
 ### Why the heads look blank in Blender
 

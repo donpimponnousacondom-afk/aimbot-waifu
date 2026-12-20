@@ -1,4 +1,4 @@
-// Render Yuzu's actual game sound engine, once per clip. No realtime playback.
+// Render the actual game sound engine, once per clip. No realtime playback.
 const {chromium}=require('playwright')
 const fs=require('node:fs/promises')
 const path=require('node:path')
@@ -6,7 +6,7 @@ const rate=48000
 async function render(){
   const [input,output]=process.argv.slice(2)
   if(!input||!output)throw Error('Usage: node art/render-audio.cjs input.json output.wav')
-  const {duration,events}=JSON.parse(await fs.readFile(input,'utf8'))
+  const {duration,events,coach=0}=JSON.parse(await fs.readFile(input,'utf8'))
   if(!Number.isFinite(duration)||duration<=0||!Array.isArray(events))throw Error('Expected positive duration and events array')
   const frames=Math.round(duration*rate)
   const source=await fs.readFile(path.join(__dirname,'../src/sound.js'),'utf8')
@@ -19,7 +19,7 @@ async function render(){
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:['--disable-webgl']})
   try{
     const page=await browser.newPage()
-    const info=await page.evaluate(async({source,frames,rate,events})=>{
+    const info=await page.evaluate(async({source,frames,rate,events,coach})=>{
       const moduleUrl=URL.createObjectURL(new Blob([source],{type:'text/javascript'}))
       const {makeSound}=await import(moduleUrl)
       URL.revokeObjectURL(moduleUrl)
@@ -40,7 +40,7 @@ async function render(){
       synth.unlock()
       for(const [t,name,arg] of events){
         now=t
-        synth.play(name,0,arg??0)
+        synth.play(name,coach,arg??0)
       }
       const audio=await offline.startRendering()
       const left=audio.getChannelData(0),right=audio.getChannelData(1)

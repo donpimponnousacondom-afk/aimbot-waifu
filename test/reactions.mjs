@@ -6,7 +6,7 @@ import {makeCoach} from '../src/reactions.js'
 
 const poses = new Set([
   'angry', 'cheer', 'inspect', 'laugh', 'palm', 'panic', 'pout', 'proud',
-  'rage', 'rally', 'salute', 'shy', 'slap', 'smug', 'think', 'wave', 'wince'
+  'rage', 'rally', 'salute', 'shy', 'slap', 'smug', 'think', 'wave', 'wince','fluff','brag'
 ])
 const soundFor = {palm:'facepalm', slap:'angry'}
 const hit = (streak = 1, extra = {}) => ({event:'hit', streak, age:.6, ...extra})
@@ -38,6 +38,14 @@ test('Nami panics on a second bullseye and collects herself after a break', () =
     nami(interruption)
     assert.ok(['shy', 'proud'].includes(nami(bull(1)).pose))
   }
+})
+
+test('Nami salutes, dusts the lens after a timeout and boasts on a streak', () => {
+  const nami = makeCoach(1)
+  assert.equal(cast[1].intro,'fluff')
+  assert.equal(nami(start).pose,'salute')
+  assert.equal(nami(timeout()).pose,'fluff')
+  assert.equal(nami(hit(3)).pose,'brag')
 })
 
 test('Momo counts the streak, mourns a break and cheers the recovery', () => {
@@ -96,6 +104,7 @@ for (const [id, partner] of cast.entries()) {
           assert.doesNotMatch(text, /undefined|null|NaN/)
           assert.notEqual(text, previous, 'Repeated line for ' + cue.event)
           if (id !== 0) assert.notEqual(pose, 'slap')
+          if (id !== 1) assert.ok(pose !== 'fluff' && pose !== 'brag')
           previous = text
           lines.add(text)
           seen.add(pose)

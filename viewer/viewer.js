@@ -1,6 +1,6 @@
 import './viewer.css'
 import {cast} from '../src/data.js'
-import {durations} from '../src/partner.js'
+import {timingsFor} from '../src/partner.js'
 import {linesForPose} from '../src/reactions.js'
 import {icon,fillIcons} from '../src/icons.js'
 import {makeSound} from '../src/sound.js'
@@ -10,6 +10,7 @@ import {makeStage} from './stage.js'
 const $=selector=>document.querySelector(selector)
 const pressed=(button,on)=>button.setAttribute('aria-pressed',String(on))
 const poses={
+  fluff:'Foxtail',brag:'Ta-da!',
   wave:'Wave',shy:'Blush',laugh:'Laugh',
   palm:'Facepalm',angry:'Angry',slap:'Slap',
   think:'Think',panic:'Panic',inspect:'Inspect',
@@ -18,7 +19,7 @@ const poses={
   wince:'Wince',hit:'Hit',miss:'Miss',
   rage:'Rage',win:'Win',lose:'Lose'
 }
-const keys=Object.keys(poses)
+let keys,timings
 const fallback={
   shy:'You saw that?',laugh:'Pffft!',palm:'I can’t look.',angry:'Hey!',slap:'Think fast!',
   think:'Hmm…',panic:'Wait, WAIT!',inspect:'Let’s see…',pout:'No fair!',smug:'Called it.',
@@ -48,17 +49,17 @@ const cards=cast.map(({name,paper},i)=>{
   $('#roster').append(button)
   return button
 })
-const buttons=keys.map(key=>{
+const buttons=Object.keys(poses).map(key=>{
   const button=document.createElement('button')
   button.dataset.pose=key
   button.innerHTML=glyph(key)+poses[key]
   button.onclick=()=>play(key)
-  $('#poses').append(button)
   return button
 })
 
 const stage=$('#stage'),loader=$('#loader'),quote=$('#quote'),audio=makeSound()
-const view=makeStage(stage,$('#model'),cards.map(b=>b.querySelector('canvas')))
+const view=makeStage(stage,$('#model'),cards.map(b=>b.querySelector('canvas')),
+  (key,pan)=>{if(sound)audio.play(key,id,pan)})
 const url=new URL(location.href)
 const requested=Number(url.searchParams.get('id'))
 const requestedPose=url.searchParams.get('pose')
@@ -96,6 +97,10 @@ async function choose(i){
   stage.dataset.ready='false'
   id=i
   const p=cast[i]
+  timings=timingsFor(id)
+  keys=Object.keys(timings)
+  if(!Object.hasOwn(timings,pose))pose='wave'
+  $('#poses').replaceChildren(...buttons.filter(b=>Object.hasOwn(timings,b.dataset.pose)))
   cards.forEach((card,j)=>pressed(card,i===j))
   for(const [key,value] of Object.entries({tone:p.tone,tint:p.paper,shade:p.shade})){
     document.documentElement.style.setProperty('--'+key,value)
@@ -125,7 +130,7 @@ $('#replay').onclick=()=>play(pose)
 $('#loop').onclick=()=>{
   loop=!loop
   pressed($('#loop'),loop)
-  if(loop&&age>=durations[pose])play(pose)
+  if(loop&&age>=timings[pose])play(pose)
 }
 $('#sound').onclick=()=>{
   sound=!sound
@@ -161,7 +166,7 @@ function frame(now){
       if(age<.99&&age+dt>=.99)audio.play('backhand',id)
     }
     age+=dt
-    if(loop&&age>=durations[pose]+.45)play(pose)
+    if(loop&&age>=timings[pose]+.45)play(pose)
   }
   view.draw(time,dt)
   requestAnimationFrame(frame)

@@ -16,6 +16,7 @@ const mix = (a,b,f) => a+(b-a)*f
 const sat = a => Math.max(0, Math.min(1, a))
 const smooth = a => (a=sat(a), a*a*(3-2*a))
 const channels=['think','panic','rally','wince','inspect','salute','smug','pout','rage','proud']
+const namiChannels=[...channels,'fluff','brag']
 
 function shell() {
   const geo = new THREE.PlaneGeometry(W/RES,H/RES,64,40)
@@ -100,7 +101,16 @@ function makeIris(index) {
   ellipse(c,-65,-19,5,5,'#fffef7')
   ellipse(c,-35,81,18,8,'#ffffe4af',.42)
   ellipse(c,-57,62,6,4,'#ffffe1',.65)
-  if (index===2) {
+  if(index===1){
+    // A little cluster of air bubbles in the blue of Nami's irises.
+    ellipse(c,-43,-46,23,26,'#fff',.59)
+    ellipse(c,-11,-64,8,8,'#f3fcff')
+    ellipse(c,44,41,20,20,'#b2ffffa9')
+    ellipse(c,44,41,15,15,'#588ae5')
+    gleam(c,41,38,19,21,'#fff')
+    ellipse(c,60,12,6,6,'#e1ffff')
+    ellipse(c,22,63,5,5,'#fff')
+  } else if (index===2) {
     c.fillStyle='#fff7e6'
     c.beginPath(); c.moveTo(44,55)
     c.bezierCurveTo(7,38,27,17,40,31)
@@ -117,20 +127,22 @@ function paintEye(c,iris,side,i,m,blink,t) {
   const [ink,brow,,,,,lift,slope]=profiles[i]
   const {happy:h,anger:a,sad:s,surprise:q,blush:b,gazeX,gazeY}=m
   const {think,panic,rally,wince,inspect,salute,smug,pout,rage,proud}=m
+  const {fluff=0,brag=0}=m
   // Keep the open eye expressive during a wink and animate the two brows
-  // independently. Profiles still supply the shape of the lashes.
-  blink*=1-Math.max(rally,panic,rage,smug,salute,inspect)
+  // independently. Nami starts her salute with both eyes squeezed shut.
+  blink*=1-Math.max(rally,panic,rage,smug,i===1?0:salute,inspect)
   blink=Math.max(blink,side<0?smug:0,proud,wince)
   const open=1-blink
   c.save()
   c.translate(W/2+side*190,CY+90)
   c.scale(side,1)
-  c.rotate(slope*.87-.19*a+.24*s-.04*h-.12*salute-.14*rage+.13*pout)
+  c.rotate(slope*.87-.19*a+.24*s-.04*h-.12*salute-.14*rage+.13*pout+.17*brag)
+  if(i===1)c.scale(1.035,1.035)
   // Eye opening. Both eyelids interpolate to the same arc for a clean blink.
   const closed=mix(25-97*h-26*a+7*s,-97,Math.max(smug,proud))
   const narrow=(side<0?74:55)*inspect+40*pout+26*smug+15*salute
-  const top=mix(closed,-132-lift+38*a+26*s-20*q+6*h+narrow-18*panic-14*rally,open)
-  const base=mix(closed,118+lift*.45-42*h-20*a+15*q-.62*narrow+42*rally,open)
+  const top=mix(closed,mix(-132-lift+38*a+26*s-20*q+6*h+narrow-18*panic-14*rally-18*fluff,-18,brag),open)
+  const base=mix(closed,mix(118+lift*.45-42*h-20*a+15*q-.62*narrow+42*rally+10*fluff,110,brag),open)
   const inner=mix(14,11+14*s-15*a,open)
   const outer=mix(8,-18+15*s-13*a,open)
   const firstX=-88+open*([8,-10,-8,-2,32][i]+58*a-8*s)
@@ -150,11 +162,11 @@ function paintEye(c,iris,side,i,m,blink,t) {
       0,'#c7b2c7',.32,'#f1e4ee',.55,'#fff9f9',1,'#fffefc'
     ])
     c.fillRect(-120,-160,240,300)
-    const ix=-4+side*mix(gazeX*26,39,think)-side*27*pout
-    const iy=-10+mix(-gazeY*28+6*s,-58,think)+18*pout+10*inspect
+    const ix=-4+side*mix(gazeX*(26+10*fluff),39,think)-side*27*pout
+    const iy=-10+mix(-gazeY*(28+7*fluff)+6*s,-58,think)+18*pout+10*inspect+37*brag
     c.save()
     c.translate(ix,iy)
-    const size=1-.18*q-.08*a+.03*h-.19*rage
+    const size=1-.18*q-.08*a+.03*h-.19*rage+.045*fluff+.06*brag
     c.scale(side*size,size)
     c.globalAlpha=1-panic
     c.drawImage(iris,-108,-132)
@@ -178,6 +190,13 @@ function paintEye(c,iris,side,i,m,blink,t) {
     c.lineWidth=44
     c.strokeStyle='#30144027'
     c.stroke()
+    if(brag>.01){
+      c.save()
+      c.globalAlpha=brag
+      ellipse(c,ix-side*27,iy+2,29,17,'#e1f9ff',-.35*side)
+      ellipse(c,ix+side*13,iy+12,8,7,'#fff')
+      c.restore()
+    }
     if(rally>.01){
       c.save()
       c.globalAlpha=rally
@@ -260,7 +279,7 @@ function paintEye(c,iris,side,i,m,blink,t) {
   c.save()
   c.translate(W/2+side*181,CY-66+9*a+8*s+8*b-19*q-9*h+side*22*think-19*panic+32*inspect-12*smug)
   c.scale(side,1)
-  c.rotate(slope+.36*s-.46*a+.07*h-.24*inspect-.18*salute+.25*smug*side-.12*rage+.24*wince)
+  c.rotate(slope+.36*s-.46*a+.07*h-.24*inspect-.18*salute+.25*smug*side-.12*rage+.24*wince+.24*brag)
   c.beginPath()
   c.moveTo(-81,5)
   c.bezierCurveTo(-70,-12,28,-34,86,-1)
@@ -275,9 +294,10 @@ function paintMouth(c,i,m,t) {
   const ink=['#72302e','#6e3843','#89374e','#623247','#562331'][i]
   const speech=k*(.7+.3*Math.sin(t*30))
   const {think,panic,rally,wince,inspect,salute,smug,pout,rage,proud}=m
-  let smile=mix([13,-6,16,7,18][i]+13*h-40*a-39*s+3*b,-16,q)
+  const {fluff=0,brag=0}=m
+  let smile=mix([13,12,16,7,18][i]+13*h-40*a-39*s+3*b,-16,q)
   let gap=Math.min(92,63*smooth((h-.19)/.81)+41*a+53*q+3*s+47*speech)
-  let w=Math.max(24,[53,39,44,43,52][i]+19*h+14*a-13*s-24*q-9*speech)
+  let w=Math.max(24,[53,47,44,43,52][i]+19*h+14*a-13*s-24*q-9*speech)
   // Blend contours, including the opening, so a new shot can interrupt any pose.
   function shape(v,rise,opening,width){
     smile=mix(smile,rise,v);gap=mix(gap,opening,v);w=mix(w,width,v)
@@ -292,19 +312,29 @@ function paintMouth(c,i,m,t) {
   shape(pout,-12,0,35)
   shape(rage,-23,54+5*speech,84)
   shape(proud,32,34,82)
-  const cat=[13,6,3,7,1][i]*(1-sat(a+s+q+inspect+salute+rally+proud))+think*17+pout*7+wince*15
+  // Morph the double curve into a little round 'o'. Her brag uses the
+  // syllables supplied by the rig, independent of the ambient chatter cycle.
+  const curious=fluff*(1-smooth((h-.32)/.54)), syllable=smooth(k*2.7)
+  const round=sat(curious+brag*syllable)
+  shape(curious,-21,56+15*k,23)
+  shape(brag,mix(17,-32-32*k,syllable),syllable*(86+70*k),mix(56,35+11*k,syllable))
+  const cat=mix([13,15,3,7,1][i]*(1-sat(a+s+q+inspect+salute+rally+proud))+think*17+pout*7+wince*15,20,brag)*(1-round)
   const mid=smile-cat
   c.save()
-  c.translate(W/2-21*think-26*pout,CY+257-.38*gap-8*proud-8*smug)
+  c.translate(W/2-21*think-26*pout,CY+257-(.38-.32*round)*gap-8*proud-8*smug)
   c.rotate((i===4?-.07:0)+s*.06-.15*smug)
   c.lineCap='round'; c.lineJoin='round'
-  c.lineWidth=8.4
+  c.lineWidth=i===1?10:8.4
   c.strokeStyle=ink
   const contour=()=>{
     c.beginPath(); c.moveTo(-w,0)
-    c.bezierCurveTo(-w*.86,smile*.6,-w*.53,smile+cat*.65,0,mid)
-    c.bezierCurveTo(w*.53,smile+cat*.65,w*.86,smile*.6,w,0)
-    if(gap>3) c.bezierCurveTo(w*.73,smile+gap*1.35,-w*.73,smile+gap*1.35,-w,0)
+    const edge=w*(.86+.14*round)
+    c.bezierCurveTo(-edge,smile*.6,-w*.53,smile+cat*.65,0,mid)
+    c.bezierCurveTo(w*.53,smile+cat*.65,edge,smile*.6,w,0)
+    if(gap>3){
+      const lower=w*(.73+.27*round),depth=smile+gap*(1.35-.34*round)
+      c.bezierCurveTo(lower,depth,-lower,depth,-w,0)
+    }
   }
   contour()
   if(gap>3) {
@@ -313,8 +343,9 @@ function paintMouth(c,i,m,t) {
     ])
     c.fill()
     c.save(); c.clip()
-    ellipse(c,-4,smile+gap+1,w*.82,gap*.49,'#ff848c')
-    ellipse(c,6,smile+gap*.68,w*.23,3,'#ffc0b5')
+    const tongue=smile+gap*(1-.38*round)
+    ellipse(c,-4,tongue+1,w*.82,gap*(.49-.27*round),'#ff848c')
+    ellipse(c,6,tongue-gap*(.32-.16*round),w*.23,3,'#ffc0b5')
     const teeth=sat(rage+proud+smug)
     if(teeth>.01){
       c.globalAlpha=teeth
@@ -347,13 +378,14 @@ function paintMouth(c,i,m,t) {
 }
 function paint(c,iris,i,m,t,blink) {
   c.clearRect(0,0,W,H)
-  const b=sat(.30 + m.blush*.64 + m.anger*.22 + m.happy*.19 + (i===2?.11:0))
+  const b=sat(.30 + m.blush*.64 + m.anger*.22 + m.happy*.19 + (i===2?.11:i===1?.18:0))
   c.globalAlpha=b*.65
   glow(c,W/2,356,285,58,'#ff7180a0','#ff71805a')
   for(const side of [-1,1]) {
     const x=W/2+side*257, y=CY+217
     c.globalAlpha=.35+b*.65
-    glow(c,x,y,107,55,'#ff556bae','#ff76857b')
+    if(i===1)glow(c,x,y,118,63,'#ff5679ce','#ff78968c')
+    else glow(c,x,y,107,55,'#ff556bae','#ff76857b')
     c.globalAlpha=.55+b*.45
     for(let j=-1;j<=1;j++) ellipse(c,x+j*16,y+1,3,13,'#eb505dd0',.47)
     ellipse(c,x+35*side,y-11,6,4,'#fff1d9')
@@ -473,8 +505,8 @@ function makeAccent(i) {
   const mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}))
   mesh.name='Reaction'
   let elapsed=0
-  function update(t,dt,{happy,anger,sad,blush,closed,panic,inspect,smug}){
-    const value=[anger,Math.max(sad,blush,panic),happy,Math.max(happy,inspect),Math.max(smug,Math.min(happy,closed))][i]
+  function update(t,dt,{happy,anger,sad,blush,closed,panic,inspect,smug,fluff=0,brag=0,salute}){
+    const value=[anger,Math.max(sad,blush*(1-sat(fluff+brag+salute)),panic),happy,Math.max(happy,inspect),Math.max(smug,Math.min(happy,closed))][i]
     const weight=smooth((value-.45)/.43)
     mesh.visible=weight>.01
     if(!mesh.visible){elapsed=0;return}
@@ -510,12 +542,13 @@ export function makeFace(index) {
   group.renderOrder=1
   const accent=makeAccent(index)
   group.add(accent.mesh)
+  const controls=index===1?namiChannels:channels
   let last='', at=-1, nextBlink=-1
   const m={}
   function update(t,dt,input={}) {
     const {happy=0,anger=0,sad=0,surprise=0,blush=0,closed=0,talk=0,gazeX=0,gazeY=0}=input
     Object.assign(m,{happy,anger,sad,surprise,blush,closed,talk,gazeX,gazeY})
-    for(const channel of channels)m[channel]=sat(input[channel]||0)
+    for(const channel of controls)m[channel]=sat(input[channel]||0)
     accent.update(t,dt,m)
     if(nextBlink<0 || t<at) nextBlink=t+1.83+index*.47
     let age=t-nextBlink
@@ -523,7 +556,7 @@ export function makeFace(index) {
     const blink=Math.max(smooth(closed/.83),smooth(age/.068)*(1-smooth((age-.091)/.123)))
     // Upload only changed expressions. Timed blinks stay smooth at high FPS.
     const pose=[happy,anger,sad,surprise,blush,blink,talk,gazeX,gazeY]
-    for(const channel of channels)pose.push(m[channel])
+    for(const channel of controls)pose.push(m[channel])
     const dynamic=talk>.03||m.rally>.01||m.panic>.01
     const key=pose.map((v,j)=>Math.round(v*(j===4?16:48))).join(',')+(dynamic?'t'+Math.floor(t*30):'')
     if(key===last || (t>at && t-at<.028 && blink<.02 && at>=0)) return

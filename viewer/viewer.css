@@ -97,12 +97,15 @@ h2 {font-size:clamp(21px,2.75svh,30px);letter-spacing:-.05em}
 .actions button {font-size:14px;padding:6px 9px;border-radius:10px;font-weight:740;gap:5px}
 #random {margin-left:auto}
 .actions svg {width:19px;height:19px}
-#poses {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(7px,1.12svh,13px) 12px}
+#poses {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(7px,1.12svh,13px) 12px}
 #poses button {
+  grid-column:span 2;
   height:clamp(38px,5.08svh,53px);border-radius:11px;gap:clamp(6px,.72vw,12px);background:white;
   border:1.8px solid var(--ink);box-shadow:0 2px var(--ink);font-weight:730;font-size:clamp(14px,1.18vw,18px);
   justify-content:flex-start;padding-inline:clamp(9px,1.17vw,17px);letter-spacing:-.02em;
 }
+#poses :is([data-pose=fluff],[data-pose=brag]) {grid-column:span 3;background:#f1f7ff}
+#poses :is([data-pose=fluff],[data-pose=brag])::after {content:"✦";margin-left:auto;color:var(--tone)}
 #poses button[aria-pressed=true] {background:var(--accent);box-shadow:inset 0 0 0 1px var(--tone),0 2px var(--ink)}
 #poses svg {width:clamp(21px,3.15svh,29px);height:auto}
 #replay {height:clamp(44px,6svh,60px);font:900 clamp(16px,2.05svh,20px) var(--title);color:white;background:var(--ink);box-shadow:0 3px var(--tone);letter-spacing:-.03em}

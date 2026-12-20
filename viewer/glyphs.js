@@ -12,6 +12,10 @@ const hand=path('M6 17V9.5a1.7 1.7 0 0 1 3.4 0V13 6.5a1.7 1.7 0 0 1 3.4 0V12 5a1
  +path('M19.6 14.7q-4 0-4.8 4', 'none',1.65)
 
 const drawings={
+  fluff:path('M5 26Q8 16 15 13')+path('M12 15Q9 11 13 8L16 7L16 5L21 5L24 2Q25 12 20 15Q16 18 12 15Z','#daec92')
+    +path('M13 14Q16 11 20 9','none',1.6,'#769349')+twinkle(6,7,.87)+twinkle(21,21,.78),
+  brag:face(sky)+path('M6 12L11 13M17 13L22 12M11 16Q12 18 14 16Q16 18 17 16')
+    +blush+twinkle(23,5,.88),
   slap:path('M8 3l6 5 7-5-1 6 6 1-4 6 3 6-7-1-4 5-3-7-8-4 7-4Z',coral)
     +`<g transform="rotate(25 13 14) translate(.1 5) scale(.8)">${hand}</g>`
     +path('M2 5l4 4M2 11l2 1'),

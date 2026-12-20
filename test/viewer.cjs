@@ -7,7 +7,7 @@ const {preview} = require('vite')
 const root = path.resolve(__dirname, '..')
 
 async function main(){
-  const {durations} = await import('../src/partner.js')
+  const {durations,timingsFor} = await import('../src/partner.js')
   const poses = Object.keys(durations).sort()
   assert.ok(poses.length>=21)
   const server = await preview({root,preview:{host:'127.0.0.1',port:5374},logLevel:'error'})
@@ -50,7 +50,9 @@ async function main(){
         }
         return keys.sort()
       })
-      assert.deepEqual(played,poses,'reactions for coach '+i)
+      const expected=i===1?[...poses,'fluff','brag'].sort():poses
+      assert.deepEqual(played,expected,'reactions for coach '+i)
+      assert.deepEqual(Object.keys(timingsFor(i)).sort(),expected)
     }
     await page.click('button[data-pose="palm"]')
     await page.click('#replay')
@@ -107,7 +109,17 @@ async function main(){
     }),'last pose remains tappable with model in view')
     assert.ok(await phone.isVisible('#link'))
     assert.deepEqual(errors,[])
-    console.log('PASS viewer, 5 coaches × 21 reactions, playback, rotation, touch and deep link')
+    await phone.goto(url+'?id=1&pose=fluff')
+    await phone.waitForSelector('#stage[data-ready=true]')
+    await phone.waitForSelector('button[data-pose=fluff][aria-pressed=true]')
+    await phone.tap('button[data-pose=brag]')
+    assert.equal(new URL(phone.url()).searchParams.get('pose'),'brag')
+    await phone.tap('button[data-coach="2"]')
+    await phone.waitForSelector('#stage[data-ready=true]')
+    assert.equal(await phone.locator('[data-pose=fluff],[data-pose=brag]').count(),0)
+    assert.equal(new URL(phone.url()).searchParams.get('pose'),'wave')
+    assert.deepEqual(errors,[])
+    console.log('PASS viewer, 5 coaches × 21 reactions plus Nami’s two extras, playback, rotation, touch and deep links')
   }finally{
     await browser?.close()
     await server.close()

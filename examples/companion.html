@@ -10,6 +10,7 @@
   const id = Number(new URLSearchParams(location.search).get('id'))
   const actor = await makePartner(Number.isInteger(id) && id >= 0 && id < 5 ? id : 0)
   scene.add(actor.group)
+  actor.group.rotation.y = -.43
   const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 40)
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
   document.body.append(renderer.domElement)
@@ -24,6 +25,7 @@
   window.addEventListener('resize', resize)
 
   const poses = ['wave', 'palm', 'salute', 'shy', 'laugh', 'think', 'rally', 'inspect', 'smug']
+  if(actor.id === 1) poses.unshift('fluff', 'brag')
   let next = 0
   renderer.domElement.onclick = () => actor.react(poses[next++ % poses.length])
   let last = performance.now()

@@ -8,7 +8,7 @@ const {hip,sights}=rig
 const V=(...a)=>new T.Vector3(...a), pi=Math.PI
 const $=q=>document.querySelector(q)
 function camera(fov=31){return new T.PerspectiveCamera(fov,1,.04,240)}
-export function viewport(){
+export function viewport(cue){
  const canvas=$('#screen')
  const opts={antialias:true,alpha:true,powerPreference:'high-performance'}
  const context=canvas.getContext('webgl2',opts)
@@ -88,7 +88,7 @@ export function viewport(){
    platform.scale.setScalar(.886*(1-.09*m))
    gun.group.rotation.set(0,0,0);gun.group.position.set(0,0,0);gun.group.scale.setScalar(1)
    hero.group.position.set(.23,.015,0);hero.group.rotation.set(0,-1.03,0);hero.group.scale.setScalar(1.05)
-   hero.update(t,dt,{menu:true,lookX:ptrX,lookY:ptrY})
+   hero.update(t,dt,{menu:true,lookX:ptrX,lookY:ptrY,cue})
    renderer.setViewport(left,h-top-size,size,size)
    renderer.render(scene,preview)
  }
