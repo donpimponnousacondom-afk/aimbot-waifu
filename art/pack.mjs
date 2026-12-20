@@ -11,7 +11,7 @@ for(let f of (await readdir('public/models')).filter(f=>f.endsWith('.glb'))){
  // separate from the Blender pivots that the animation code rotates and scales.
  const pivots=new Map()
  for(const joint of doc.getRoot().listNodes()){
-  if(!/^(?:Upper|Lower|Hand|Fingers|Index|Thumb|Leg|Ear|Tail|Sprout|FoxMask|FoxBell|(?:Index|Middle|Ring|Pinky)Tip)[LR]?$/.test(joint.getName()))continue
+  if(!/^(?:Upper|Lower|Hand|Leg|Ear|Tail|Sprout|FoxMask|FoxBell)[LR]?$/.test(joint.getName()))continue
   pivots.set(joint, joint.getMatrix().slice())
   if(joint.getMesh()){
    joint.addChild(doc.createNode(joint.getName()+'Shape').setMesh(joint.getMesh()))
@@ -22,6 +22,15 @@ for(let f of (await readdir('public/models')).filter(f=>f.endsWith('.glb'))){
  for(const [joint,original] of pivots){
   if(joint.isDisposed() || joint.getMatrix().some((x,i)=>Math.abs(x-original[i])>1e-6))
    throw Error('Packing changed an animation pivot in '+f+' / '+joint.getName())
+ }
+ if(/^body\d+\.glb$/.test(f)){
+  for(const palm of ['PalmL','PalmR']){
+   const mesh=doc.getRoot().listMeshes().find(m=>m.getName()===palm)
+   const keys=mesh?.getExtras().targetNames
+   if(!keys || !['Spread','Relax','Grip','Fist','Point'].every(k=>keys.includes(k)) ||
+      mesh.listPrimitives().some(p=>p.listTargets().length!==keys.length))
+    throw Error('Missing hand shape keys in '+f+' / '+palm)
+  }
  }
  await io.write('dist/models/'+f,doc)
  console.log(f)

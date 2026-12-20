@@ -64,7 +64,7 @@ For another Three.js project, bring over [partner.js](../src/partner.js), [face.
 | Editable scene | Generator | Where to start |
 | --- | --- | --- |
 | [heads.blend](../art/heads.blend) | [heads.py](../art/heads.py) | `hairbase` sets the palette and silhouette. `bangs` shapes the fringe. `fox`, `nami`, `momo`, `sora`, `rei` and `mika` add details. |
-| [outfits.blend](../art/outfits.blend) | [outfits.py](../art/outfits.py) | `outfit`, `arm`, `glove` and `leg` build the clothing and moving parts. |
+| [outfits.blend](../art/outfits.blend) | [outfits.py](../art/outfits.py) and [hands.py](../art/hands.py) | `outfit`, `arm`, `glove` and `leg` build the clothing and moving parts. The hand generator supplies the shape keys. |
 | [weapon.blend](../art/weapon.blend) | [weapon.py](../art/weapon.py) | The construction pieces remain separate in the scene. The exporter joins them for the browser. |
 | [support.blend](../art/support.blend) | [support.py](../art/support.py) | The player's glove, wrist, cuff and sleeve share the rifle's coordinate system. |
 
@@ -104,13 +104,24 @@ If you start from the lineup instead, isolate the character, restore the origina
 | --- | --- |
 | `Head`, `EarL`, `EarR` | Keep each ear pivot where it meets the head. Some heads also have `Sprout`, `TailL` and `TailR`. |
 | `UpperL` → `LowerL` → `HandL` | The shoulder starts at (−0.45, 0.8, 0.02) in Three.js. Both arm segments extend 0.52 units along local −Y. Mirror X for the right side. |
-| `HandL` → `IndexL` → `IndexTipL` | The index curls separately, so a pointing hand can keep the other fingers closed. |
-| `HandL` → `FingersL` | The group carries `MiddleTipL`, `RingTipL` and `PinkyTipL`. `ThumbL` is a direct child of the hand. Mirror the suffixes for the other hand. |
+| `HandL` → `PalmL` and `HandR` → `PalmR` | The wrist carries the trim and props. The palm mesh includes the thumb and all four fingers. Preserve the shape key names on both sides. |
 | `LegL` → `FootL` and the right pair | The boots follow the leg swing on jumps and landings. Check both soles against the rail. |
 
-In [partner.js](../src/partner.js), `solve` uses two equal-length segments to place the wrist, bends the elbow outward and converts the target hand orientation into the forearm's local space. If you change arm lengths, update the solver's `0.52` and `1.0395` reach limit together. For unequal segments, replace the equal-length triangle calculation.
+In [partner.js](../src/partner.js), `solve` normally uses two equal-length segments to place the wrist, bends the elbow outward and converts the target hand orientation into the forearm's local space. If you change arm lengths, update the solver's `0.52`, the rest length in `stretchSocket` and the `1.0395` reach limit together. For unequal segments, replace the equal-length triangle calculation.
+
+## Shape the hands
+
+![Mika gripping the rail, saluting and waving before and after the hand and hair changes](../reference/AIMPOP-Hands.jpg)
+
+In [outfits.blend](../art/outfits.blend), select a coach’s `PalmL` or `PalmR` and open **Object Data Properties → Shape Keys**. Set all sliders to zero for the flat salute. Try one key at a time at 1.0. `Spread` opens the wave, `Relax` softens the fingers, `Grip` wraps the rail, `Fist` closes the palm and `Point` extends the index.
+
+[hands.py](../art/hands.py) builds one closed mesh from the wrist to all five fingertips. Change the finger lengths in `cage`, the curl paths in `GRIP` and `FIST`, or the thumb path for one pose in `THUMB`. Keep the vertex order and face layout identical across poses. Run `art/outfits.py` in Blender to regenerate all six bodies. Both the WebGL and software renderers blend the exported poses.
 
 **Tune the grip in two places.** The transverse bar in `makePerch` sits at Y = 0.18, Z = 0.603. The resting wrist targets start at (±0.375, 0.419, 0.611). The vertical gap lets the fingers curl around the bar. The code compensates for the doll's lean before solving the arms. If you move the bar, move both wrist targets by the same amount, then check pointing and the return from a reaction.
+
+**Keep the salute straight.** Start at the index fingertip on the outer brow. In `solve`, the contact follows the moving head. Adjust `saluteDepth` for the coach’s forehead, then use `salutePlane` to set the palm angle. The solver works back from the fingertip to the wrist and elbow along one line. The sleeve stretches locally so the hand keeps its proportions. Compare [Mika’s salute](https://aimpop.vercel.app/viewer/?id=5&pose=salute) with [Nami’s bow and salute](https://aimpop.vercel.app/viewer/?id=1&pose=salute).
+
+**Check the whole wave.** In [heads.py](../art/heads.py), `mika_tails` sweeps each ponytail outward and behind the shoulders. Keep its pivot at the ribbon. During the wave the shoulder advances, the head leans away and the hair swings back. The locks settle after the wrist drops. Loop [Mika’s wave](https://aimpop.vercel.app/viewer/?id=5&pose=wave) and rotate to inspect both the sleeve and fingertips. Run `npm run test:hands` after building to check all six coaches, including the sightline to the raised palm and sleeve.
 
 ## Animate a wearable prop
 
@@ -125,7 +136,7 @@ Play [Mika’s fox mask](https://aimpop.vercel.app/viewer/?id=5&pose=mask) on **
 
 Open [Nami’s foxtail](https://aimpop.vercel.app/viewer/?id=1&pose=fluff), turn on Loop and drag to a side view. The camera stays put. Her hand moves toward you, the stem bends and the tuft gets larger as it reaches the lens.
 
-* In [foxtail.js](../src/foxtail.js), `makeFoxtail` attaches a group to `HandR`. The grip starts at (0, −0.153, 0.119) in hand coordinates. Its local Y points through the thumb side of the fist. For another prop, keep that mount and replace the geometry above it.
+* In [foxtail.js](../src/foxtail.js), `makeFoxtail` attaches a group to `HandR`. The grip starts at (0, −0.202, 0.126) in hand coordinates. Its local Y points through the thumb side of the fist. For another prop, keep that mount and replace the geometry above it.
 * The tuft combines a tapered core with 1,480 seeded blades in one mesh. Seven short joints bend with progressively more delay. Try changing the 0.023 second delay per joint, then replay at a side angle. Both renderers use the same static mesh.
 * In [partner.js](../src/partner.js), `fluff` controls the wrist, eyes and head. Passing `{ menu: true }` to `update` enables the long sweep. In play, a shorter swing keeps the tuft on the outside of the shoulder. Changing reactions hides it immediately. Use the optional `cue(name, pan)` callback for the swishes and the second syllable of [Ta-da!](https://aimpop.vercel.app/viewer/?id=1&pose=brag).
 * Look up `TailR` on the **body** to wag Nami’s whale tail. The **head** has its own `TailR` and `TailL` for the two curls. Resolve each joint from its own model so the names stay unambiguous.

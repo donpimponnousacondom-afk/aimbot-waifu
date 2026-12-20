@@ -391,7 +391,7 @@ def save(i):
     for n,o in obs.items():
         o.name=names[i]+'_'+n
         o.select_set(False)
-    obs['Head'].location=((i%3-1)*3.84,0,(-1 if i>=3 else 1)*1.75)
+    obs['Head'].location=((i%3-1)*4.35,0,(-1 if i>=3 else 1)*1.75)
     return obs
 
 def bow(p,r,color,rot=(0,0,0),pincolor=GOLD,trail=True):
@@ -775,17 +775,17 @@ def mika_cap():
 def mika_tails():
     for s in [-1,1]:
         part('Tail'+side(s),(.947*s,.121,.515))
-        # One stuffed crescent per side. Terminate behind the elbow so the
-        # hand can point, salute and come back to rest without snagging.
+        # Sweep from the ties behind the shoulders, then turn the
+        # broad tips out past the sleeves like resting plush tails.
         def fabric(u,t):
             col=mix('22172e',hMain,.82*sin(pi*t))
             col=mix(col,hTip,clamp((t-.44)/.49)**1.34)
             return mix(col,hShade,.43*clamp(1-cos(u*tau))+.08*sin(4*tau*u))
-        p=[(.83*s,.195,.623,.001,.001),(.989*s,.195,.477,.244,.228),
-           (1.121*s,.243,.107,.319,.288),(1.166*s,.315,-.344,.351,.32),
-           (1.225*s,.401,-.813,.388,.358),(1.37*s,.496,-1.243,.415,.38),
-           (1.621*s,.594,-1.563,.325,.302),(1.839*s,.614,-1.7,.186,.188),
-           (1.921*s,.6,-1.737,.084,.093),(1.944*s,.594,-1.744,.001,.001)]
+        p=[(.83*s,.195,.623,.001,.001),(.987*s,.22,.477,.25,.24),
+           (1.147*s,.368,.113,.335,.30),(1.294*s,.59,-.34,.372,.338),
+           (1.434*s,.761,-.805,.417,.381),(1.675*s,.932,-1.23,.443,.392),
+           (1.99*s,1.043,-1.536,.336,.32),(2.206*s,1.092,-1.659,.188,.19),
+           (2.307*s,1.112,-1.71,.084,.093),(2.335*s,1.12,-1.717,.001,.001)]
         skin,_=curve(p,fabric,22,36,F=(s*.15,-1,.05))
         for sign in (-1,1):
             # Keep each seam on a sampled meridian of the curved surface.

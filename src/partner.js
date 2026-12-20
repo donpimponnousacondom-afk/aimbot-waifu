@@ -64,7 +64,55 @@ const blendPose=(list,t)=>{
  return a.slice(1).map((v,j)=>mix(v,b[j+1],f))
 }
 const down=V(0,-1,0),P=V(),B=V(),L=V(),Q=new T.Quaternion(),W=new T.Quaternion(),E=new T.Euler()
-const tipAngles=[1.31,1.42,1.5,1.54]
+// Keep the sleeve stretch local even when a mesh is compressed under a
+// separate decode node. The socket cancels it before the next joint rotates.
+function stretchSocket(segment,next){
+ const socket=new T.Group()
+ segment.add(socket)
+ socket.add(next)
+ return length=>{
+   const ratio=length/.52
+   segment.scale.y=ratio
+   socket.scale.y=1/ratio
+   next.position.y=-length
+ }
+}
+function makeArm(body,head,s,side){
+ const up=joint(body,'Upper'+s),lo=joint(body,'Lower'+s),hand=joint(body,'Hand'+s)
+ const shapes=[]
+ hand.traverse(mesh=>{
+   if(mesh.morphTargetDictionary?.Grip!==undefined)shapes.push(mesh)
+ })
+ return {side,up,lo,hand,shapes,raise:0,hairLift:0,
+   upperLength:stretchSocket(up,lo),lowerLength:stretchSocket(lo,hand),
+   wrist:V(.45*side,.5,.68),orient:new T.Quaternion(),leg:joint(body,'Leg'+s),
+   ear:joint(head,'Ear'+s),tail:joint(head,'Tail'+s)}
+}
+// Flat is the unweighted Blender basis. Keep all other shape weights on
+// one simplex so a curled finger can never add its bend twice.
+function fingers(arm,dt,flex,point,grip){
+ const free=(1-point)*(1-grip),curl=clamp((flex-.38)/.58)
+ const pose={Grip:grip,Point:point*(1-grip),Fist:free*curl,
+    Spread:free*clamp(1-flex/.38),Relax:free*(1-curl)*clamp(flex/.38)}
+ const t=1-Math.exp(-dt*29)
+ for(const mesh of arm.shapes){
+   const weights=mesh.morphTargetInfluences
+   for(const name in pose){
+     const key=mesh.morphTargetDictionary[name],target=pose[name]*(1-arm.raise)
+     weights[key]=Math.abs(target-weights[key])<.0002?target:mix(weights[key],target,t)
+   }
+ }
+}
+const fore=V(.77,.61,.215).normalize()
+const across=V(0,-.42,1)
+across.addScaledVector(fore,-across.dot(fore)).normalize()
+// In the hand frame -Y runs to the fingertips, +Z is the palm normal.
+// Roll the little-finger edge down and tuck the thumb against the index.
+const salutePlane=new T.Quaternion().setFromRotationMatrix(
+ new T.Matrix4().makeBasis(across,fore.clone().negate(),across.clone().cross(fore).negate()))
+const fingertip=V(-.107,-.386,.006)
+const saluteRot=new T.Quaternion(),toward=V(),edge=V(),lifted=V()
+const saluteDepth=[.87,.93,.91,.94,.88,.86]
 export const durations={
  slap:1.39,cheer:1.1,palm:1.07,hit:.72,wave:1.48,shy:1.2,laugh:1.05,miss:.74,angry:.98,win:2.7,lose:2.6,
  think:1.24,panic:1.02,rally:1.06,wince:.96,inspect:1.07,salute:1.09,smug:1.16,pout:1.21,rage:1.08,proud:1.31
@@ -107,8 +155,8 @@ function makeFoxMask(head){
  }
 }
 // Wrist goals in character-space. Elbow plane bends away from the jacket.
-function solve(arm, dt, pos, rotation, flex, point, fast){
- const {up,lo,hand,wrist,side,other,index,thumb,tips}=arm
+function solve(arm, dt, pos, rotation, flex, point, fast, grip, salute, neck, id){
+ const {up,lo,hand,wrist,side}=arm
  if(!up || !lo || !hand)return
  smoothTo(wrist,pos,fast?85:22,dt)
  P.copy(wrist).sub(up.position)
@@ -116,38 +164,48 @@ function solve(arm, dt, pos, rotation, flex, point, fast){
  P.normalize()
  B.set(side*.92,-.9,-.35);B.addScaledVector(P,-P.dot(B)).normalize()
  L.copy(P).multiplyScalar(distance*.5).addScaledVector(B,Math.sqrt(.52*.52-distance*distance*.25))
+ P.multiplyScalar(distance).sub(L)
+ arm.orient.slerp(rotation,1-Math.exp(-(fast?68:25)*dt))
+ W.copy(arm.orient)
+ arm.raise=mix(arm.raise,salute,1-Math.exp(-dt*42))
+ if(arm.raise<.0002)arm.raise=0
+ if(arm.raise>.9998)arm.raise=1
+ if(arm.raise){
+   // Anchor the index to the moving temple. Solve backwards from that
+   // contact so the wrist and forearm stay on the same line at attention.
+   const w=arm.raise,arc=4*w*(1-w)
+   saluteRot.copy(neck.quaternion).multiply(salutePlane)
+   edge.set(-.575,.133,saluteDepth[id]).applyQuaternion(neck.quaternion).add(neck.position)
+   toward.copy(fore).applyQuaternion(neck.quaternion)
+   lifted.copy(fingertip).multiplyScalar(hand.scale.x).applyQuaternion(saluteRot)
+   edge.sub(lifted).addScaledVector(toward,-.685).sub(up.position)
+   L.lerp(edge,w)
+   L.x-=arc*.235
+   L.z+=arc*.073
+   P.lerp(toward.multiplyScalar(.685),w)
+   P.y+=arc*.09
+   P.z+=arc*.14
+   W.slerp(saluteRot,w)
+ }
+ arm.upperLength(L.length())
+ arm.lowerLength(P.length())
  up.quaternion.setFromUnitVectors(down,L.normalize())
- P.multiplyScalar(distance).addScaledVector(L,-.52)
  Q.setFromUnitVectors(down,P.normalize())
  lo.quaternion.copy(up.quaternion).invert().multiply(Q)
- arm.orient.slerp(rotation,1-Math.exp(-(fast?68:25)*dt))
- hand.quaternion.copy(Q.invert()).multiply(arm.orient)
- const k=1-Math.exp(-dt*24)
- const indexFlex=flex*(1-point)
- if(other)other.rotation.x=mix(other.rotation.x,-1.26*flex,k)
- if(index)index.rotation.x=mix(index.rotation.x,-1.2*indexFlex,k)
- for(let i=0;i<tips.length;i++){
-   let tip=tips[i]
-   if(tip)tip.rotation.x=mix(tip.rotation.x,-tipAngles[i]*(i===0?indexFlex:flex),1-Math.exp(-dt*(19+i)))
- }
- if(thumb){
-   thumb.rotation.x=mix(thumb.rotation.x,-.33*flex,k)
-   thumb.rotation.y=mix(thumb.rotation.y,-side*.16*flex,k)
-   thumb.rotation.z=mix(thumb.rotation.z,-side*.59*flex,k)
- }
+ hand.quaternion.copy(Q.invert()).multiply(W)
+ fingers(arm,dt,flex,point,grip)
 }
 export async function makePartner(id) {
  const [head,body]=await Promise.all([load('head'+id),load('body'+id)])
  const group=new T.Group(), doll=new T.Group(), neck=new T.Group(),perch=makePerch(id)
  group.add(doll,perch);doll.add(body,neck);neck.add(head)
  const face=makeFace(id);head.add(face.group)
- const arms=['L','R'].map((s,i)=>{let side=i*2-1;return {side,up:joint(body,'Upper'+s),lo:joint(body,'Lower'+s), hand:joint(body,'Hand'+s), other:joint(body,'Fingers'+s),index:joint(body,'Index'+s), thumb:joint(body,'Thumb'+s),wrist:V(.45*side,.5,.68),orient:new T.Quaternion(),leg:joint(body,'Leg'+s),ear:joint(head,'Ear'+s),tail:joint(head,'Tail'+s)}})
+ const arms=[makeArm(body,head,'L',-1),makeArm(body,head,'R',1)]
  const sprout=joint(head,'Sprout')
  const timings=timingsFor(id)
  const fluke=id===1&&joint(body,'TailR')
  const foxtail=id===1&&makeFoxtail(arms[1].hand)
  const foxMask=id===5&&makeFoxMask(head)
- for(const arm of arms)arm.tips=['Index','Middle','Ring','Pinky'].map(n=>joint(body,n+'Tip'+(arm.side<0?'L':'R')))
  const rotation=new T.Quaternion(),inverseDoll=new T.Quaternion()
  const em={happy:0,anger:0,sad:0,surprise:0,blush:0,closed:0,talk:0,gazeX:0,gazeY:0,
    think:0,panic:0,rally:0,wince:0,inspect:0,salute:0,smug:0,pout:0,rage:0,proud:0,fluff:0,brag:0,wink:0}
@@ -168,7 +226,7 @@ export async function makePartner(id) {
   const think=is('think'),panic=is('panic'),rally=is('rally'),wince=is('wince'),inspect=is('inspect')
   const smug=is('smug'),pout=is('pout'),rage=is('rage'),proud=is('proud')
   const bow=id===1?is('salute')*(1-smooth((a-.34)/.28)):0
-  const salute=is('salute')-bow
+  const salute=(is('salute')-bow)*smooth(a/.245)
   const fluff=id===1?is('fluff'):0,brag=id===1?is('brag'):0
   const peer=fluff*(1-smooth((a-1.11)/.49)),giggle=fluff*smooth((a-3.13)/.24)
   const sweep=fluff*smooth((a-1.33)/.45)*smooth((3.30-a)/.39)
@@ -213,18 +271,24 @@ export async function makePartner(id) {
   perch.rotation.y=-.18*slapReach
   perch.scale.setScalar(slapReach&&opt.rider?opt.rider/group.scale.x:1)
   const headY=1.88+lift*.58
-  neck.position.set(-.07*wave,headY,.005+.11*palm+.14*slap)
+  const both=hype+panic+rally
+  neck.position.set(.18*wave,headY,.005-.075*both+.11*palm+.14*slap)
   neck.rotation.order='YXZ'
   neck.rotation.y=(menu?.50:.045)+.058*sin(u*1.25)+.12*lookX+(menu?0:.38*facing)-palm*.21-.22*swing-.115*focus
   neck.rotation.x=(menu?-.13:-.04)+.036*nod+.047*recoil+.31*palm-.14*bounce-.08*lookY-.18*laugh+.11*angry
   neck.rotation.z=(menu?.065:0)+.056*sin(u*1.73)-.14*soft-.15*wave+.19*ashamed-.18*slap+.12*laugh*sin(a*21)+lean*.38
-  neck.rotation.y=mix(neck.rotation.y,.12,.8*contact)+.105*panic*flutter+.23*pout-.065*rage*tremble
+  neck.rotation.y=mix(neck.rotation.y,.12,.8*contact)-.21*both+.105*panic*flutter+.23*pout-.065*rage*tremble
   neck.rotation.x+=.12*think-.15*panic+.17*flinch+.13*inspect*(1-push)+.085*salute*push-.17*proud-.095*pout+.12*rage
   neck.rotation.z+=.208*think-.18*smug+.1*rally*pump-.125*pout+.057*rage*tremble
   if(id===1){
    neck.rotation.y+=.36*peer+.094*follow+.036*wag
    neck.rotation.x+=.12*bow-.095*peer-.19*brag+.056*taDa+.089*sweep-.09*giggle
    neck.rotation.z+=.117*idle-.14*peer+.03*wiggle+.042*wag+.144*giggle+.05*salute
+  }
+  if(salute){
+    neck.rotation.y=mix(neck.rotation.y,menu?.42:.43,salute)
+    neck.rotation.x=mix(neck.rotation.x,-.032+.025*push,salute)
+    neck.rotation.z*=1-.96*salute
   }
   if(id===3)neck.rotation.x+=.067*idle
   if(id===4)neck.rotation.y+=.13*idle
@@ -277,10 +341,12 @@ export async function makePartner(id) {
   const pointWeight=menu?0:1-smooth(ads*1.55)
   for(const arm of arms){
    const {side:s,leg,ear,tail}=arm
+   // Advance the shoulder so a raised forearm passes in front of the hair.
+   const raised=both+(s<0?wave:0)
    if(arm.up){
-    arm.up.position.x=s*(.45+(s<0?.075*wave+.04*(1-e)*pointWeight:0))
-    arm.up.position.y=.8+(s<0?.146*salute:0)
-    arm.up.position.z=.02+(s<0?.156*salute+.09*inspect:0)
+    arm.up.position.x=s*(.45+.128*raised+(s<0?.092*salute+.04*(1-e)*pointWeight:0))
+    arm.up.position.y=.8+(s<0?.172*salute:0)
+    arm.up.position.z=.02+.206*raised+(s<0?.316*salute+.09*inspect:0)
    }
    if(leg){
     leg.rotation.x=-.14+s*.17*sin(3.2*u)*(1-.7*ads)+.23*hype*sin(a*13)-(.51+.2*s)*hop+.32*land
@@ -291,6 +357,12 @@ export async function makePartner(id) {
    }
    if(ear)ear.rotation.z=s*(.038*sin(u*3+s)-.17*happy+.39*palm+.13*soft+.06*recoil+.133*wave*sin(16*a)+.3*hopLag-.18*hop
      +.42*wince+.16*rally*sin(a*15-2)+.32*rage+.19*panic*sin(a*23-.8)-.115*proud+.1*think+(id===0&&s===1?.15*idle*sin(14*u):0))
+   // The locks swing back from their ties and settle behind the wrist.
+   if(tail){
+    arm.hairLift=Math.max(raised,arm.hairLift*Math.exp(-dt*3))
+    const offset=id===4?.18:0
+    tail.rotation.x=offset+arm.hairLift*((id===3?.49:id===4?.72:id===5?.21:.16)-offset)
+   }
    if(tail)tail.rotation.z=s*(.068*sin(u*2.8+s)+.14*bounce+.1*recoil+.21*hopLag-.27*hop+.12*inspect*push+.21*pout*huff+.15*smug*sin(9*a))
    if(id===1){
     if(ear)ear.rotation.z+=s*(.17*bow-.13*salute+.122*wiggle+.164*wag-.13*giggle)
@@ -299,18 +371,18 @@ export async function makePartner(id) {
    if(id===5){
     if(tail){
      tail.rotation.z+=s*(.08*peek+.115*paw)+.082*mask*sin((a-.14)*5.5)-.056*idle
-     tail.rotation.x=-.052+.046*sin(2.8*u-.58)+.115*hopLag-.094*cover
+     tail.rotation.x+=.025+.034*sin(2.8*u-.58)+.115*hopLag-.048*cover
     }
     if(leg)leg.rotation.x+=s*.14*lucky*sin(14*a)-.21*peek
    }
-   let pos=V(s*.375,.419,.611).sub(doll.position).applyQuaternion(inverseDoll),flex=.88,point=0
+   let pos=V(s*.375,.419,.611).sub(doll.position).applyQuaternion(inverseDoll),flex=.88,point=0,grip=1
    rotation.setFromEuler(E.set(.53,-s*3.13,0,'YXZ')).premultiply(inverseDoll)
    if(s<0&&pointWeight>0){
     let reach=clamp(.19+.75*lookY+.23*lookX,-.12,.8)
     const clearance=id===3?.87:id===1?.79:.65
     pos.lerp(P.set(-1.47+.06*lookX,.962+reach*.70+.027*nod,clearance+.09*lookX),pointWeight)
     rotation.slerp(W.setFromEuler(E.set(-.19,.43,-1.83-reach*.96,'YXZ')),pointWeight)
-    flex=mix(flex,1,pointWeight);point=pointWeight
+    flex=mix(flex,1,pointWeight);point=pointWeight;grip=1-pointWeight
    }
    if(e>.001){
     let target,rot,fold=.18,extend=0
@@ -336,14 +408,14 @@ export async function makePartner(id) {
       target=id===3?V(-.27,1.11,1.29):V(-.055,1.232,1.069)
       rot=id===3?[-.35,3.08,2.70]:[-.17,3.01,2.71];fold=.08
     }
-    else if(wave&&s<0){target=V(-1.5+.45*ads,1.22,.72);rot=[-.16,.48,-2.51+.31*sin(16*a)];fold=.05+.035*sin(16*a)}
+    else if(wave&&s<0){target=V(-1.5+.45*ads,1.22,.99);rot=[-.16,.48,-2.51+.31*sin(16*a)];fold=.05+.035*sin(16*a)}
     else if(think&&s<0){target=V(.07,.914+.039*sin(a*9),.79);rot=[-.35,2.83,2.88];fold=.91;extend=.48}
     else if(panic){
-      target=V(s*(1.28-.29*ads),.94+s*.39*flutter,.64)
+      target=V(s*(1.28-.29*ads),.94+s*.39*flutter,1.04)
       rot=[-.19,.34,s*(2.27+.54*s*sin(a*23-.45))];fold=.05
     }
     else if(rally){
-      target=V(s*(.99-.14*ads),1.04+s*.35*pump,.73)
+      target=V(s*(.99-.14*ads),1.04+s*.35*pump,1.03)
       rot=[-.23,-s*.86,s*(2.77+s*.19*pump)];fold=1
     }
     else if(wince){
@@ -361,18 +433,8 @@ export async function makePartner(id) {
       rot=[.34+.215*wiggle-.29*sweep,2.03+(menu?.56:.18)*flick-.115*sweep,-1.49+(menu?1.03:.49)*sweep]
       fold=.96
     }
-    else if((brag||bow||(id===1&&salute))&&(s>0||!salute)){
+    else if(brag||(id===1&&is('salute'))){
       target=V(s*.624,.583+.047*taDa,.163);rot=[.23,-s*2.23,s*.83];fold=.92
-    }
-    else if(salute&&s<0){
-      target=V(-.753,1.73+.034*push,1.07)
-      rot=[-.31,2.94,-2.43];fold=.015
-      if(id===1){
-        const lift=smooth((a-.32)/.3)
-        target.set(-.86,1.88,1.011).lerp(V(-.624,.583,.163),1-lift)
-        rot=[mix(.23,-.18,lift),mix(2.23,2.53,lift),mix(-.83,-2.39,lift)]
-        fold=mix(.92,.015,lift)
-      }
     }
     else if(smug&&s<0){
       target=V(.079,.976+.04*flutter,.953)
@@ -382,13 +444,20 @@ export async function makePartner(id) {
     else if(rage){target=V(s*.73,.922+.111*tremble,.81);rot=[-.29,-s*.47,s*2.99];fold=1}
     else if(proud){target=V(s*.49,.444,.36);rot=[.28,-s*2.19,s*.67];fold=.88}
     else if(ashamed||laugh){target=V(s*(laugh?.22:.28),1.275,.93);rot=[-.24,-s*2.7,s*2.95];fold=ashamed?.62:.35}
-    else if(hype){target=V(s*(1.23-.23*ads),1.11+.19*sin(14*a),.26);rot=[-.45,-s*.4,s*2.47];fold=.9}
+    else if(hype){target=V(s*(1.23-.23*ads),1.14+.19*sin(14*a),1.03);rot=[-.45,-s*.4,s*2.47];fold=.9}
     else if((happy||soft||angry)&&s<0){target=V(-.74,.94+.15*bounce,.82);rot=[-.74,1.8,-2.92];fold=1}
-    if(target){pos.lerp(target,e);rotation.slerp(W.setFromEuler(E.set(...rot,'YXZ')),e);flex=mix(flex,fold,e);point=mix(point,extend,e)}
+    if(target){
+      grip=mix(grip,fluff&&s>0?1:0,e)
+      pos.lerp(target,e)
+      // Bring the glove around Rei's low sidelocks on the way off and back to the rail.
+      if(id===4)pos.z+=.94*raised*(1-raised)
+      rotation.slerp(W.setFromEuler(E.set(...rot,'YXZ')),e)
+      flex=mix(flex,fold,e)
+      point=mix(point,extend,e)
+    }
    }
-   if(arm.hand&&(!slap||s>0))arm.hand.scale.setScalar(1+.47*wince+.23*panic+.19*rally+.27*rage+(s<0?.61*palm+.42*point+.39*wave+.4*salute:0))
-   if(arm.index)arm.index.scale.y=1+.13*point
-   solve(arm,dt,pos,rotation,flex,point,slap||focus>.55)
+   if(arm.hand&&(!slap||s>0))arm.hand.scale.setScalar(1+.47*wince+.23*panic+.19*rally+.27*rage+(s<0?.61*palm+.42*point+.39*wave+.29*salute:0))
+   solve(arm,dt,pos,rotation,flex,point,slap||focus>.55,grip,s<0?salute:0,neck,id)
   }
   if(foxtail)foxtail(a,fluff*smooth((a-.07)/.24)*(menu?1:.72-.17*ads),menu?sweep:0)
  }

@@ -213,116 +213,24 @@ class Part:
             return V((p.x*(1+k*.095),p.y*(1+k*.095),p.z-k*h*.15))
         self.rings(xyz,[(-h,.95*r),(-h*.91,r),(-h*.71,r*.95),(0,r*.69),(.013,r*.56)],c,n*4,fn=fn)
 
+# Load relative to this Blender script, also when run from another directory.
+from runpy import run_path
+build_hand=run_path(str(here/'hands.py'))['build']
+
 def glove(hand,s,f):
-    """Negative Z runs along the fingers, negative Y faces the palm.
-    Each moving crease has interlocking round ends centred on its pivot."""
-    # L is camera-left, the character's right arm. With fingers down and
-    # palm facing the camera, its thumb is at negative X. s points pinkyward.
-    s=-s
     liner=(ink,cream,skin,ink,plum,skin)[i]
     tip=(skin,cream,skin,skin,plum,skin)[i]
     trim=(hot,ice,raspberry,mint,gold,scarlet)[i]
-    bare=i in (0,2,3,5)
-    pad_color=mix(tip,rose,.31) if bare else mix(tip,trim,.08)
-    cuff=i in (0,3)
-    def palm(p,t,k):
-        # The little finger starts lower on the outside of the palm.
-        p.z+=max(0,s*p.x)*.18*max(0,1-k*.19)
-        p.y-=.011*(p.x/.152)**2
-        return p
-    hand.rings((0,0,0),[
-        (-.236,.115,.031,0),(-.222,.143,.055,-.002),(-.197,.153,.069,-.003),
-        (-.153,.154,.084,-.004),(-.109,.147,.089,-.002),(-.064,.132,.086),
-        (-.027,.111,.079),(.015,.102,.076),(.053,.081,.060),(.073,.038,.033)
-    ],liner,16,power=.74,fn=palm)
-    # Opposable thumb. A broad, soft thenar pad stays with the palm and
-    # covers the hinge at all angles, including when the thumb folds in.
-    hand.orb((-s*.074,-.039,-.115),(.081,.068,.094),liner,12,8,rot(-.27,s*.29))
-    thumb=Part('Thumb'+f,(-s*.081,-.037,-.091),hand)
-    thumb.rings((0,0,0),[
-        (-.169,.007,.008,-.064,-s*.119),
-        (-.166,.021,.022,-.063,-s*.120),
-        (-.155,.034,.034,-.062,-s*.122),
-        (-.137,.045,.043,-.060,-s*.121),
-        (-.112,.050,.045,-.055,-s*.116),
-        (-.090,.051,.046,-.050,-s*.107),
-        (-.068,.060,.050,-.041,-s*.093),
-        (-.043,.069,.055,-.031,-s*.070),
-        (-.016,.078,.062,-.017,-s*.043),
-        (.006,.076,.064,-.006,-s*.022),
-        (.030,.058,.048,.003,-s*.007),
-        (.055,.030,.023,.005,0),
-        (.061,.010,.008,.005,0)
-    ],lambda j,k:liner if cuff and j>=7 else mix(tip,pad_color,max(0,1-j*.19)),12,power=.91)
-    if cuff:
-        thumb.rings((0,0,0),[
-            (-.079,.054,.047,-.044,-s*.100),
-            (-.073,.065,.054,-.043,-s*.098),
-            (-.062,.070,.057,-.039,-s*.090),
-            (-.025,.081,.066,-.025,-s*.055),
-            (.008,.080,.069,-.004,-s*.022),
-            (.03,.063,.054,.003,-s*.007),
-            (.064,.010,.009,.005,0)
-        ],lambda j,k:trim if j<=1 else liner,12,power=.91)
-    if bare and i!=5:
-        thumb.orb((-s*.127,-.021,-.131),(.022,.007,.024), 'ffccb9',9,5,rot(-.19,-s*.05,s*.24),.83)
-
-    # Index has an independent base hinge for pointing. The remaining
-    # fingers share a metacarpal control but curl separately at each PIP.
-    index=Part('Index'+f,(-s*.105,-.004,-.204),hand)
-    group=Part('Fingers'+f,(0,-.004,-.204),hand)
-    for k,name in enumerate(('Index','Middle','Ring','Pinky')):
-        root=group if k else index
-        x=s*(0,-.035,.037,.103)[k]
-        z=(0,-.005,.002,.017)[k]
-        r=(.038,.039,.037,.032)[k]
-        length=(.174,.187,.170,.138)[k]
-        a=length*.475
-        b=length-a
-        # A slight cascade of lengths and a relaxed fan from the knuckles.
-        dx=s*(-.012,-.003,.009,.023)[k]
-        jx=dx*.49
-        root.rings((x,0,z),[
-            (-a-r*.67,r*.42,r*.46,-.007,jx),
-            (-a-r*.40,r*.81,r*.88,-.006,jx),
-            (-a,r*.93,r*1.04,-.005,jx),
-            (-a*.58,r*.99,r*1.09,-.002,jx*.52),
-            (-a*.21,r*1.05,r*1.18,0,0),
-            (0,r*1.06,r*1.22,0,0),
-            (.021,r*.94,r*1.07,0,0),
-            (.044,r*.52,r*.61,0,0)
-        ],lambda j,n:liner if cuff and j>=5 else tip,10,power=.89,shade=False)
-        if cuff:
-            root.rings((x,0,z),[
-                (-.032,r*1.018,r*1.13,-.001,jx*.29),
-                (-.029,r*1.10,r*1.23,-.001,jx*.25),
-                (-.019,r*1.14,r*1.29,-.001,jx*.13),
-                (.002,r*1.18,r*1.35,0,0),
-                (.026,r*.92,r*1.19,0,0),
-                (.044,r*.45,r*.69,0,0)
-            ],lambda j,k:inklight if j<=1 else liner,10,power=.85)
-        distal=Part(name+'Tip'+f,(x+jx,-.005,z-a),root)
-        distal.rings((0,0,0),[
-            (-b,r*.17,r*.20,-.010,jx),
-            (-b*.976,r*.40,r*.48,-.009,jx),
-            (-b*.88,r*.69,r*.79,-.008,jx),
-            (-b*.73,r*.84,r*.99,-.007,jx*.91),
-            (-b*.52,r*.88,r*1.04,-.005,jx*.70),
-            (-b*.28,r*.89,r*.98,-.002,jx*.38),
-            (0,r*.93,r*1.04,0,0),
-            (r*.48,r*.83,r*.89,0,0),
-            (r*.78,r*.53,r*.61,0,0),
-            (r*.93,r*.19,r*.24,0,0)
-        ],lambda j,n:mix(tip,pad_color,max(0,1-j*.16)),10,power=.93,shade=False)
-        if bare and i!=5:
-            # Tiny peach nail beds on the dorsal surface only.
-            distal.orb((jx*.83,r*.83-.001,-b*.632),(r*.56,r*.166,b*.248),
-                       'ffd0c0',8,5,rot(-.225,-dx*2),.8)
-    if cuff or i in (1,4):
-        hand.piping((0,-.008,-.149),.160,.092,.007,trim,24)
-        hand.star((0,.091,-.100),.037,gold,4)
+    palm=Part('Palm'+f,(0,0,0),hand)
+    wrist,back=build_hand(palm,s,liner,tip,rose,mix,tint)
+    if i in (0,1,3,4):
+        hand.tube(back,.007,trim,6)
+        hand.star((0,.086,-.094),.036,gold,4)
     elif i==2:
-        hand.piping((0,0,-.038),.121,.089,.009,pink,16)
+        hand.tube(wrist,.010,pink,6,loop=True)
+    elif i==5:
+        hand.tube(wrist,.013,wine,6,loop=True)
+        hand.tube([p*1.044+V((0,0,-.011)) for p in wrist],.007,honey,6,loop=True)
 
 def arm(s):
     f='L' if s<0 else 'R'
@@ -340,7 +248,7 @@ def arm(s):
         b.piping((0,0,-.505),.148,.148,.014,cream)
         b.piping((0,0,-.39),.179,.179,.012,black)
     elif i==1:
-        a.orb((0,0,-.28),(.145,.145,.372),skin)
+        a.orb((0,0,-.237),(.145,.145,.314),skin)
         a.puff((0,0,0),[(-.238,.119),(-.184,.195),(-.078,.234),(.025,.229),(.114,.162),(.151,.073),(.16,.019)],'333775',.088)
         a.lace((0,0,-.193),.185,n=9,h=.102)
         a.piping((0,0,-.207),.166,.166,.022,ice)
@@ -357,7 +265,7 @@ def arm(s):
         b.puff((0,0,-.458),[(-.094,.147),(-.067,.181),(.039,.185),(.068,.165)],cream,.029,11)
         b.piping((0,0,-.466),.181,.181,.012,raspberry)
     elif i==3:
-        a.orb((0,0,-.28),(.131,.131,.36),skin)
+        a.orb((0,0,-.232),(.131,.131,.30),skin)
         a.rings((0,0,0),[(-.318,.153),(-.286,.169),(-.185,.202),(-.043,.191),(.08,.171),(.143,.094),(.16,.027)],pearl)
         a.rings((0,0,0),[(-.33,.151),(-.32,.179),(-.246,.188),(-.243,.169)],ink)
         a.piping((0,0,-.279),.184,.184,.011,mint)
@@ -366,7 +274,7 @@ def arm(s):
         b.piping((0,0,-.422),.17,.17,.014,mint)
         b.bow((0,-.17,-.456),.111,ink,False,mint)
     elif i==4:
-        a.orb((0,0,-.278),(.135,.135,.355),skin)
+        a.orb((0,0,-.232),(.135,.135,.30),skin)
         a.rings((0,0,0),[(-.187,.144),(-.152,.18),(-.08,.196),(.02,.177),(.116,.134),(.15,.03)],plum)
         a.piping((0,0,-.149),.18,.18,.015,gold,hardware=True)
         a.piping((0,0,-.172),.16,.16,.013,red)
@@ -572,8 +480,6 @@ def furisode(a,b,hand,s):
     for az,z in [(.41,-.313),(1.54,-.198),(-.93,-.308)]:
         rad=.181-.19*z
         b.orb((s*rad*sin(az),-rad*cos(az),z),(.014,.008,.031),thread,8,4,rot(-.18,s*.49,s*az))
-    hand.piping((0,0,-.021),.112,.084,.013,wine,16)
-    hand.piping((0,0,-.033),.116,.085,.007,honey,16)
 
 def slippers(k,shoe,s):
     k.rings((0,0,0),[(-.5,.111),(-.402,.128),(-.246,.143),(-.184,.148)],damson,n=14)
@@ -745,6 +651,11 @@ for i,name in enumerate(['Yuzu','Nami','Momo','Sora','Rei','Mika']):
         arm(s); leg(s)
     for part in parts:
         part.finish()
+        if hasattr(part,'shapes'):
+            part.obj.shape_key_add(name='Flat',from_mix=False)
+            for key,points in part.shapes.items():
+                shape_key=part.obj.shape_key_add(name=key,from_mix=False)
+                shape_key.data.foreach_set('co',[v for p in points for v in p])
         part.obj.select_set(True)
     tri=sum(len(p.vertices)-2 for a in parts for p in a.obj.data.polygons)
     print('Outfit',name,tri,'triangles')
@@ -764,10 +675,8 @@ for i,name in enumerate(['Yuzu','Nami','Momo','Sora','Rei','Mika']):
             ob.rotation_euler=Euler((-.96,.72*side,0))
         if ob.name.startswith('Hand'):
             ob.rotation_euler=Euler((.39,.45*side,-.41*side))
-        if ob.name.startswith('Fingers'):
-            ob.rotation_euler.x=-.5
-        if 'Tip' in ob.name:
-            ob.rotation_euler.x=-.28
+        if ob.name.startswith('Palm'):
+            ob.data.shape_keys.key_blocks['Relax'].value=.72
         if ob.name.startswith('Leg'):
             ob.rotation_euler=Euler((-.16,-.16*side,.21*side))
         ob.name=name+'.'+ob.name

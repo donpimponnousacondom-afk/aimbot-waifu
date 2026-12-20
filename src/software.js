@@ -18,9 +18,57 @@ function readGeometry(g){
    if(n){data[k+6]=n.getX(i);data[k+7]=n.getY(i);data[k+8]=n.getZ(i)}
    if(uv){data[k+9]=uv.getX(i);data[k+10]=1-uv.getY(i)}
  }
- v={data,N,index:g.index?g.index.array:null}
+ v={data,N,index:g.index?g.index.array:null,morphs:readMorphs(g,data)}
  decoded.set(g,v)
  return v
+}
+// Decode shape keys once per geometry. Attribute getters handle packed,
+// normalized and interleaved buffers just as they do for the rest mesh.
+function readMorphs(g,base){
+ const {position=[],normal=[]}=g.morphAttributes
+ const count=Math.max(position.length,normal.length)
+ if(!count)return null
+ const targets=[]
+ for(let i=0;i<count;i++){
+   const delta=new Float32Array(g.attributes.position.count*6)
+   for(const [attr,offset,start] of [[position[i],0,0],[normal[i],6,3]]){
+     if(!attr)continue
+     for(let j=0,k=start,b=offset;j<attr.count;j++,k+=6,b+=11){
+       delta[k]=attr.getX(j)-(g.morphTargetsRelative?0:base[b])
+       delta[k+1]=attr.getY(j)-(g.morphTargetsRelative?0:base[b+1])
+       delta[k+2]=attr.getZ(j)-(g.morphTargetsRelative?0:base[b+2])
+     }
+   }
+   targets.push(delta)
+ }
+ return {targets,poses:new WeakMap()}
+}
+// Two hands may share one geometry but hold different poses. Keep weights
+// and the blended vertex buffer on the mesh, leaving the rest data intact.
+function poseData(mesh,base,{targets,poses}){
+ const weights=mesh.morphTargetInfluences
+ if(!weights)return base
+ let pose=poses.get(mesh)
+ if(!pose){
+   pose={data:base.slice(),weights:new Float64Array(targets.length)}
+   poses.set(mesh,pose)
+ }
+ let changed=false
+ for(let i=0;i<targets.length;i++)if(pose.weights[i]!==weights[i]){changed=true;break}
+ const data=pose.data
+ if(!changed)return data
+ pose.weights.set(weights)
+ data.set(base)
+ for(let i=0;i<targets.length;i++){
+   const w=weights[i]
+   if(!w)continue
+   const d=targets[i]
+   for(let j=0,k=0;j<data.length;j+=11,k+=6){
+     data[j]+=w*d[k];data[j+1]+=w*d[k+1];data[j+2]+=w*d[k+2]
+     data[j+6]+=w*d[k+3];data[j+7]+=w*d[k+4];data[j+8]+=w*d[k+5]
+   }
+ }
+ return data
 }
 function pixels(t){
  if(!t)return null
@@ -84,7 +132,8 @@ export class SoftwareRenderer{
  }
  draw(o){
    const geo=o.geometry,mat=o.material
-   const {data,N,index}=readGeometry(geo)
+   const {data:base,N,index,morphs}=readGeometry(geo)
+   const data=morphs?poseData(o,base,morphs):base
    const m=this.clip.multiplyMatrices(this.vp,o.matrixWorld).elements
    const norm=this.normal.getNormalMatrix(o.matrixWorld).elements
    const lit=mat.isMeshStandardMaterial

@@ -8,7 +8,7 @@ const root=path.resolve(__dirname,'..')
 const takes={
   nami:{coach:1,frames:276,shots:[[0,'fluff'],[132,'brag'],[210,'salute']],
     accents:[[1.94,'swish',1],[2.38,'swish',-1],[2.81,'swish',1],[5.63,'taDa']]},
-  mika:{coach:5,frames:222,shots:[[0,'mask'],[102,'lucky'],[172,'proud']],
+  mika:{coach:5,frames:308,shots:[[0,'mask'],[102,'lucky'],[172,'proud'],[218,'wave'],[268,'salute']],
     accents:[[1.95,'peek']]}
 }
 const take=process.argv[2]||'nami'

@@ -24,9 +24,11 @@ The [character viewer](https://aimpop.vercel.app/viewer/) lets you play 21 share
 
 [<img src="reference/AIMPOP-Mika.webp" width="328" alt="Mika slides a fox mask over her face, peeks out with a wink and beckons with her lucky paw.">](https://github.com/donpimponnousacondom-afk/aimbot-waifu/raw/refs/heads/main/reference/AIMPOP-Mika.mp4)
 
-[Watch with sound](reference/AIMPOP-Mika.mp4) · [Fox mask](https://aimpop.vercel.app/viewer/?id=5&pose=mask) · [Lucky paw](https://aimpop.vercel.app/viewer/?id=5&pose=lucky)
+[Watch with sound](reference/AIMPOP-Mika.mp4) · [Fox mask](https://aimpop.vercel.app/viewer/?id=5&pose=mask) · [Lucky paw](https://aimpop.vercel.app/viewer/?id=5&pose=lucky) · [Wave](https://aimpop.vercel.app/viewer/?id=5&pose=wave) · [Salute](https://aimpop.vercel.app/viewer/?id=5&pose=salute)
 
 Select Mika in the lobby and watch the bell when her mask pops back up. Tap her card again for a wish. [See how the mask and bell move](docs/models.md#animate-a-wearable-prop).
+
+All six coaches share a [Blender hand mesh and six poses](docs/models.md#shape-the-hands). See [Mika before and after](reference/AIMPOP-Hands.jpg) for a close-up of the grip, salute and wave.
 
 ### Nami’s field experiment
 
@@ -172,6 +174,7 @@ npm test
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 npm run test:viewer
+npm run test:hands
 npm run test:camera
 npm run test:online
 ```
@@ -179,6 +182,8 @@ npm run test:online
 To check the rifle with Mika in the saddle, run `COACH=5 MOTION=1 node test/framing.cjs capture-work/mika-range`. It captures hip fire, the jump and the view through the sight. Each coach uses the same alignment checks.
 
 The [viewer test](test/viewer.cjs) opens the production build in Chromium. It triggers all 130 coach and reaction combinations, checks rotation and playback controls, then opens a shared reaction link on a simulated phone.
+
+The [hand test](test/hands.cjs) checks the grip, pointing finger, salute and wave on every coach. Run `npm run test:hands -- --source` to check fresh Blender exports before packing them.
 
 The proof test compares three full rounds to the server replay. The online test uses two independent browser contexts, the actual HTTP handler and an in-memory storage adapter. It checks the public name, active count, verification receipt and podium without adding a test player to the real board.
 

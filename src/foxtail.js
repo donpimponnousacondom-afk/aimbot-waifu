@@ -51,7 +51,7 @@ export function makeFoxtail(hand){
  // the thumb side, so the palm stays closed around it through every flick.
  const root=new T.Group()
  root.name='Foxtail'
- root.position.set(0,-.153,.119)
+ root.position.set(0,-.202,.126)
  root.rotation.z=Math.PI/2
  root.visible=false
  hand.add(root)
