@@ -134,3 +134,9 @@ export function makeCoach(id){
     return {pose,text,sound,intensity}
   }
 }
+
+// Let the viewer cycle the matching dialogue without simulating a round.
+export function linesForPose(id,pose){
+  const entries = Object.values(scripts[id]).flat()
+  return [...new Set(entries.filter(([key])=>key===pose).map(([,line])=>line))]
+}

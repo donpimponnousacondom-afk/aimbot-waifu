@@ -18,8 +18,9 @@
 <meta name="twitter:image" content="https://aimpop.vercel.app/aimpop-yuzu-v1.jpg">
 <meta name="twitter:image:alt" content="Yuzu facepalms on the rifle beside the AIMPOP logo and a red bullseye on the cherry blossom rooftop.">
 <meta name="theme-color" content="#ff6027"><link rel="icon" href="/mark.svg" type="image/svg+xml">
-  <script type="module" crossorigin src="/assets/index-DszYKiGm.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-DOOU5Bxl.css">
+  <script type="module" crossorigin src="/assets/game-YvhI6VxZ.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/sound-D-i2Ulul.js">
+  <link rel="stylesheet" crossorigin href="/assets/game-DGpFYSd4.css">
 </head>
 <body data-screen="menu">
 <canvas id="screen" aria-hidden="true"></canvas>
@@ -72,7 +73,15 @@
     <p>An aim trainer with <em>attitude.</em></p>
    </div>
    <div class="selection">
-    <div class="sectionLabel"><i data-icon="heart"></i> Partner</div>
+    <div class="sectionLabel"><i data-icon="heart"></i> Partner
+     <a id="openViewer" href="/viewer/?id=0">
+      <svg viewBox="0 0 24 24" fill="var(--tint)" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+       <path d="m12 2 9 5v10l-9 5-9-5V7Z"/><path d="m3 7 9 5 9-5-9-5Z" fill="white"/><path d="M12 12v10"/>
+      </svg>
+      3D Viewer
+      <svg viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h12m-5-5 5 5-5 5"/></svg>
+     </a>
+    </div>
     <div id="partners" role="group" aria-label="Partner"></div>
    </div>
    <div class="selection diff">

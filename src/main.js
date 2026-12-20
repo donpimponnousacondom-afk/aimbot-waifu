@@ -41,6 +41,8 @@ async function select(i,first=false){
  let req=++requestNumber
  i=(i+5)%5;settings.id=i;save()
  const c=cast[i]
+ $('#openViewer').href='/viewer/?id='+i
+ $('#openViewer').setAttribute('aria-label','Open 3D Viewer with '+c.name)
  $$('.card').forEach((el,j)=>el.setAttribute('aria-pressed',j===i))
  document.body.style.setProperty('--tint',c.paper);document.body.style.setProperty('--accent',c.tone)
  $('#partnerName').textContent=c.name;$('#trait').textContent=c.type;$('#stage').title='Drag to turn • Click to interact'

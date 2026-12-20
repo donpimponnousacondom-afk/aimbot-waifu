@@ -64,7 +64,7 @@ const blendPose=(list,t)=>{
 }
 const down=V(0,-1,0),P=V(),B=V(),L=V(),Q=new T.Quaternion(),W=new T.Quaternion(),E=new T.Euler()
 const tipAngles=[1.31,1.42,1.5,1.54]
-const durations={
+export const durations={
  slap:1.39,cheer:1.1,palm:1.07,hit:.72,wave:1.48,shy:1.2,laugh:1.05,miss:.74,angry:.98,win:2.7,lose:2.6,
  think:1.24,panic:1.02,rally:1.06,wince:.96,inspect:1.07,salute:1.09,smug:1.16,pout:1.21,rage:1.08,proud:1.31
 }

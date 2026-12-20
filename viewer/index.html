@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Character Viewer · AIMPOP!</title>
+  <meta name="description" content="Meet the five AIMPOP partners in 3D. Spin the models, play all 21 reactions and share your favorite.">
+  <meta property="og:title" content="AIMPOP! — Character Viewer">
+  <meta property="og:description" content="Five tiny coaches. Twenty-one reactions each. Yes, you can press the slap button.">
+  <meta property="og:image" content="https://aimpop.vercel.app/aimpop-yuzu-v1.jpg">
+  <meta name="theme-color" content="#fffaf0">
+  <link rel="icon" href="/mark.svg">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/" aria-label="AIMPOP home"><svg class="word" viewBox="0 0 520 126" overflow="visible" aria-hidden="true">
+     <defs>
+      <g id="letters" fill-rule="evenodd">
+       <path d="M2 106 29 22Q32 13 40 13H77L98 106H64L62 92H38L34 106ZM43 71H59L54 38ZM105 13H137V106H105ZM146 106V13H182L199 55 215 13H251V106H222V61L209 91H188L175 61V106Z"/>
+       <path d="M265 106V13H311Q348 13 348 45 348 78 312 78H297V106ZM297 37V55H305Q317 55 317 46 317 37 306 37ZM451 106V13H494Q532 13 532 45 532 78 497 78H483V106ZM483 37V55H491Q502 55 502 46 502 37 492 37Z" class="popColor"/>
+       <path class="popColor" d="M397 11C462 11 462 108 397 108S332 11 397 11ZM397 38C372 38 372 81 397 81S422 38 397 38Z"/>
+       <path d="M392 33H402V48H392ZM392 71H402V86H392ZM373 55H386V64H373ZM409 55H422V64H409Z" class="popColor"/>
+       <circle cx="397" cy="59.5" r="4.3"/>
+      </g>
+     </defs>
+     <g transform="translate(6,5) skewX(-10) scale(.969 1)" stroke-linejoin="round" stroke-linecap="round">
+      <use href="#letters" transform="translate(2 7)" stroke="#242337" stroke-width="10" fill="#242337"/>
+      <use href="#letters" stroke="white" stroke-width="12" fill="white"/>
+      <use href="#letters" fill="#242337"/>
+     </g>
+     <path d="M497 2l9-13M511 7l19-9M523 18l12-1" stroke="#ff622a" stroke-width="7.5" stroke-linecap="round"/>
+    </svg></a>
+    <span class="slash"></span><span class="section-title">Character viewer</span>
+    <nav aria-label="Viewer actions">
+      <button id="sound" class="key" aria-pressed="false" aria-label="Sound" title="Turn sound on"></button>
+      <button id="link" class="key" aria-label="Copy link" title="Copy a link to this character and reaction"><span>Copy link</span></button>
+      <a class="key play" href="/"><i data-icon="play"></i>Play<span> AIMPOP</span></a>
+    </nav>
+  </header>
+  <main>
+    <section class="display" aria-label="Model viewer">
+      <div id="stage" tabindex="0" role="group" aria-label="3D model. Drag or use arrow keys to rotate, plus and minus to zoom, Home to reset.">
+        <div class="art" aria-hidden="true">
+          <div class="burst"></div>
+          <div class="stamps">
+            <svg viewBox="0 0 500 500" fill="none" stroke="#212237" stroke-linecap="round" stroke-linejoin="round">
+              <g fill="#ffd343" stroke-width="2.8">
+                <path d="M443 104q0 23 19 25-18 3-19 25-4-23-21-25 17-3 21-25Z"/>
+                <path d="M468 138q0 11 10 13-9 1-10 13-2-12-11-13 9-2 11-13Z"/>
+                <path d="M30 303q0 17 14 19-13 2-14 19-3-17-16-19 13-3 16-19Z"/>
+              </g>
+              <path d="m52 213-17-12m13 26-21-2m24 17-16 7" stroke-width="5.5"/>
+              <path d="M442 363q-33-14-23-25 6-7 15 1 4-15 14-9 9 5-6 33Z" stroke-width="2.6" fill="#ff788e"/>
+              <path d="M408 393q0 13 12 14-11 0-12 15-1-14-12-15 11-2 12-14ZM78 271q0 12 10 13-10 1-10 13-2-12-11-13 9-1 11-13Z" stroke="none" fill="#fffdf3"/>
+            </svg>
+          </div>
+        </div>
+        <div class="floor"></div>
+        <canvas id="model" aria-hidden="true"></canvas>
+        <p id="quote" aria-live="polite"></p>
+        <div id="loader" role="status">Loading model…</div>
+      </div>
+      <div class="view-tools">
+        <div class="dock" role="group" aria-label="View controls">
+          <button id="spin" aria-pressed="false" aria-label="Auto rotate" title="Auto rotate"></button>
+          <span></span>
+          <button id="minus" aria-label="Zoom out" title="Zoom out"></button>
+          <button id="plus" aria-label="Zoom in" title="Zoom in"></button>
+          <span></span>
+          <button id="reset" aria-label="Reset view" title="Reset view (Home)"></button>
+        </div>
+        <div class="hint">Drag to rotate</div>
+      </div>
+    </section>
+    <section class="panel" aria-label="Character and reactions">
+      <div class="identity"><h1 id="name">Yuzu</h1><span id="trait">Hothead</span></div>
+      <div id="roster" role="group" aria-label="Choose a partner"></div>
+      <div class="actions">
+        <h2>Reactions</h2>
+        <button id="random" title="Random reaction">Random</button>
+        <button id="loop" title="Loop reaction" aria-pressed="false">Loop</button>
+      </div>
+      <div id="poses" role="group" aria-label="Trigger a reaction"></div>
+      <button id="replay" class="key"></button>
+    </section>
+  </main>
+  <div id="toast" role="status" hidden></div>
+  <script type="module" src="./viewer.js"></script>
+</body>
+</html>

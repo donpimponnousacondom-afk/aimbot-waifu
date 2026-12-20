@@ -1,6 +1,6 @@
 # AIMPOP!
 
-**[Play the 30-second challenge](https://aimpop.vercel.app/) · [Fork the project](https://github.com/donpimponnousacondom-afk/aimbot-waifu/fork) · [Run locally](#run-locally) · [Reuse the art](ATTRIBUTION.md)**
+**[Play the 30-second challenge](https://aimpop.vercel.app/) · [Open the 3D character viewer](https://aimpop.vercel.app/viewer/) · [Fork the project](https://github.com/donpimponnousacondom-afk/aimbot-waifu/fork) · [Run locally](#run-locally) · [Reuse the art](ATTRIBUTION.md)**
 
 Pick one of five tiny coaches and try to hold a streak on a rooftop shooting range. Miss three times in a row with Yuzu and she takes matters into her own hands.
 
@@ -10,6 +10,15 @@ Pick one of five tiny coaches and try to hold a streak on a rooftop shooting ran
 | [MP4 with sound · 9 seconds](reference/AIMPOP-Shoulder.mp4) | [MP4 with sound · 13 seconds](reference/AIMPOP-Yuzu.mp4) |
 
 These are Chromium captures of the game. Select either animation for the full MP4. The earlier clip shows why we changed the camera. Look at how much of the stock is visible, then compare the space around the crosshair when Yuzu lands.
+
+## Meet the coaches in 3D
+
+The [character viewer](https://aimpop.vercel.app/viewer/) lets you play all 21 reactions on any of the five coaches right in your browser. No installation or missed shots required.
+
+[Yuzu facepalms](https://aimpop.vercel.app/viewer/?id=0&pose=palm) · [Nami thinks](https://aimpop.vercel.app/viewer/?id=1&pose=think) · [Momo rallies](https://aimpop.vercel.app/viewer/?id=2&pose=rally) · [Sora inspects](https://aimpop.vercel.app/viewer/?id=3&pose=inspect) · [Rei looks smug](https://aimpop.vercel.app/viewer/?id=4&pose=smug)
+
+* Drag or swipe to rotate, or turn on automatic rotation. Zoom with the wheel, a pinch or the + and − buttons. With the model focused, use the arrow keys to rotate and Home to reset.
+* Pick a reaction, replay it or turn on **Loop**. Tap the speaker for sound. **Copy link** shares the selected coach and reaction.
 
 ## Run locally
 
@@ -24,7 +33,7 @@ npm run dev
 
 Open the URL Vite prints. The local game saves personal bests in the browser. The **Offline** badge means the online leaderboard is unavailable. The range, all three difficulties and all five companions still work.
 
-To inspect a character on her own, open `/examples/companion.html?id=0` on that same dev server. Click the canvas to cycle through reactions. Try IDs 0 through 4.
+Open `/viewer/` on that same server for the full [character viewer](viewer/). For a minimal Three.js example you can adapt, open `/examples/companion.html?id=0` and click the canvas to cycle through gestures. Try IDs 0 through 4.
 
 ## Where to start on a fork
 
@@ -85,9 +94,9 @@ npm run build
 npm run preview
 ```
 
-Vite bundles the app, then [the mesh packer](art/pack.mjs) compresses the GLBs and checks the animation pivots. The [dist directory](dist/) is also checked in for static hosting. Serve it over HTTP. WebGL 2 provides full detail. A CPU renderer simplifies the lighting and scenery when WebGL is unavailable.
+Vite builds the game at `/` and the viewer at `/viewer/`, then [the mesh packer](art/pack.mjs) compresses the shared GLBs and checks the animation pivots. The [dist directory](dist/) is also checked in for static hosting. Serve it over HTTP. WebGL 2 provides full detail. A CPU renderer simplifies the lighting and scenery when WebGL is unavailable.
 
-If you publish a fork, update the canonical URL, sharing metadata and GitHub footer in [index.html](index.html). Change the URL and repository in [package.json](package.json) too. Keep the credits for reused material.
+If you publish a fork, update the canonical URL and GitHub footer in [index.html](index.html) and the sharing metadata in both [the game](index.html) and [the viewer](viewer/index.html). Change the URL and repository in [package.json](package.json) too. Keep the credits for reused material.
 
 ## Online competition
 
@@ -145,9 +154,12 @@ After npm ci and npm run build, run the following from the project directory.
 npm test
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
+npm run test:viewer
 npm run test:camera
 npm run test:online
 ```
+
+The [viewer test](test/viewer.cjs) opens the production build in Chromium. It triggers all 105 coach and reaction combinations, checks rotation and playback controls, then opens a shared reaction link on a simulated phone.
 
 The proof test compares three full rounds to the server replay. The online test uses two independent browser contexts, the actual HTTP handler and an in-memory storage adapter. It checks the public name, active count, verification receipt and podium without adding a test player to the real board.
 
@@ -166,7 +178,7 @@ node art/capture-card.cjs
 npm run build
 ```
 
-Set CHROMIUM to the path to an existing Chromium executable to use that browser instead. For a new version of the card, update the JPEG filename in the capture script and both image URLs in index.html together.
+Set CHROMIUM to the path to an existing Chromium executable to use that browser instead. For a new version of the card, update the JPEG filename in the capture script and the image URLs in `index.html` and `viewer/index.html` together.
 
 ## Record a gameplay clip
 

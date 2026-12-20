@@ -2,11 +2,13 @@
 
 A companion combines two Blender models, a live face and a small seat with a handle. The head and body files contain geometry and named joints. JavaScript controls the pose, so the same models can point, recoil, blink and react to a hit at any time.
 
-[Run a companion in your own scene](#try-a-companion-in-its-own-scene) · [Edit in Blender](#edit-in-blender) · [Change a reaction](#change-a-reaction) · [Add a sixth companion](#add-a-sixth-companion)
+[Open the 3D viewer](https://aimpop.vercel.app/viewer/) · [Run a companion in your own scene](#try-a-companion-in-its-own-scene) · [Edit in Blender](#edit-in-blender) · [Change a reaction](#change-a-reaction) · [Add a sixth companion](#add-a-sixth-companion)
 
 ## Try a companion in its own scene
 
-Run `npm ci` and `npm run dev` from the repository root. Open `/examples/companion.html` at the local address Vite prints. Click the canvas to cycle through gestures. Add `?id=3` for Sora, or choose another ID from the table. The [ready-to-run viewer](../examples/companion.html) needs WebGL 2. Here is a minimal version to copy into a new HTML file next to the repository’s `index.html`.
+To inspect a pose without installing anything, open [Yuzu’s facepalm](https://aimpop.vercel.app/viewer/?id=0&pose=palm), turn on **Loop** and rotate the model to see how her wrist bends. **Copy link** saves the character ID and the pose key used by `actor.react()` in the URL. Try any of the five links in the table below.
+
+To edit the code, run `npm ci` and `npm run dev` from the repository root. At the address Vite prints, open `/viewer/` for the [full viewer](../viewer/) or `/examples/companion.html?id=3` for a [minimal WebGL 2 example](../examples/companion.html) with Sora. Click the example canvas to cycle through gestures. You can also copy the following into a new HTML file next to the repository’s `index.html`.
 
 ```html
 <!doctype html>
@@ -45,15 +47,15 @@ Run `npm ci` and `npm run dev` from the repository root. Open `/examples/compani
 </script>
 ```
 
-For another Three.js project, bring over [partner.js](../src/partner.js), [face.js](../src/face.js), [optic.js](../src/optic.js) and [data.js](../src/data.js) together. Use the Three.js version from [package.json](../package.json). Serve the matching pair of GLBs under `/models/` or change the `load` helper in `partner.js` to your own asset base. A standalone character needs only its own pair. The viewer omits the rifle, game logic, speech and sound.
+For another Three.js project, bring over [partner.js](../src/partner.js), [face.js](../src/face.js), [optic.js](../src/optic.js) and [data.js](../src/data.js) together. Use the Three.js version from [package.json](../package.json). Serve the matching pair of GLBs under `/models/` or change the `load` helper in `partner.js` to your own asset base. A standalone character needs only its own pair. This minimal example omits the rifle, game logic, speech and sound.
 
 | ID | Character | Head | Body | Try this pose |
 | --- | --- | --- | --- | --- |
-| 0 | Yuzu | [head0.glb](../public/models/head0.glb) | [body0.glb](../public/models/body0.glb) | `palm` |
-| 1 | Nami | [head1.glb](../public/models/head1.glb) | [body1.glb](../public/models/body1.glb) | `think` |
-| 2 | Momo | [head2.glb](../public/models/head2.glb) | [body2.glb](../public/models/body2.glb) | `rally` |
-| 3 | Sora | [head3.glb](../public/models/head3.glb) | [body3.glb](../public/models/body3.glb) | `inspect` |
-| 4 | Rei | [head4.glb](../public/models/head4.glb) | [body4.glb](../public/models/body4.glb) | `smug` |
+| 0 | Yuzu | [head0.glb](../public/models/head0.glb) | [body0.glb](../public/models/body0.glb) | [`palm`](https://aimpop.vercel.app/viewer/?id=0&pose=palm) |
+| 1 | Nami | [head1.glb](../public/models/head1.glb) | [body1.glb](../public/models/body1.glb) | [`think`](https://aimpop.vercel.app/viewer/?id=1&pose=think) |
+| 2 | Momo | [head2.glb](../public/models/head2.glb) | [body2.glb](../public/models/body2.glb) | [`rally`](https://aimpop.vercel.app/viewer/?id=2&pose=rally) |
+| 3 | Sora | [head3.glb](../public/models/head3.glb) | [body3.glb](../public/models/body3.glb) | [`inspect`](https://aimpop.vercel.app/viewer/?id=3&pose=inspect) |
+| 4 | Rei | [head4.glb](../public/models/head4.glb) | [body4.glb](../public/models/body4.glb) | [`smug`](https://aimpop.vercel.app/viewer/?id=4&pose=smug) |
 
 ## Edit in Blender
 
@@ -116,7 +118,7 @@ To make a new pose, add its duration, compute its weight with `is('yourPose')`, 
 
 ### Why the heads look blank in Blender
 
-[face.js](../src/face.js) draws the eyes, eyebrows, cheeks and mouth on an 864 × 512 canvas. It caches the iris, updates the expression when it changes, and wraps the result around a curved mesh just above the skin. A separate mesh supplies the reaction symbol. In the viewer, replace the `actor.update(...)` line temporarily with this call to check the face in isolation.
+[face.js](../src/face.js) draws the eyes, eyebrows, cheeks and mouth on an 864 × 512 canvas. It caches the iris, updates the expression when it changes, and wraps the result around a curved mesh just above the skin. A separate mesh supplies the reaction symbol. In the minimal example above, replace the `actor.update(...)` line temporarily with this call to check the face in isolation.
 
 ```js
 actor.face.update(ms / 1000, 1 / 60, {
@@ -141,9 +143,9 @@ For a first fork, replacing an existing pair of GLBs in a local copy is the quic
 1. Add `head5.glb` and `body5.glb` under `public/models`. For script-generated art, extend the name lists, dispatch functions, palettes, per-character dimensions and generation loops. The head generator currently uses `range(5)`.
 2. Append a profile to `cast` in [data.js](../src/data.js) and a matching event script to [reactions.js](../src/reactions.js). Give the actor a distinct response to a hit, miss, comeback and broken streak.
 3. Extend the profile **and** indexed eye, mouth and accent tables in [face.js](../src/face.js). Update the portrait expression in [world.js](../src/world.js). Extend the voice and greeting tables and the index guard in [sound.js](../src/sound.js) for a unique voice.
-4. In [main.js](../src/main.js), change the selection wrap to `i = (i + cast.length) % cast.length`. Adjust `#partners` in [style.css](../src/style.css) for six cards and check the phone layout.
+4. In [main.js](../src/main.js), change the selection wrap to `i = (i + cast.length) % cast.length`. Adjust `#partners` in [style.css](../src/style.css) and `#roster` in [viewer.css](../viewer/viewer.css) for six cards. Check both layouts on a phone.
 5. Update the partner bounds in [server/service.js](../server/service.js) and [shared/round.js](../shared/round.js) together. They currently accept IDs 0–4. A change to gameplay timing, such as a new reaction that stops the clock, also needs matching logic in [play.js](../src/play.js) and the verifier.
-6. Extend the cast-size assertion in [test/reactions.mjs](../test/reactions.mjs) and test the new ID through a full round. Check the original five as well.
+6. Extend the cast-size checks in [test/reactions.mjs](../test/reactions.mjs) and [test/viewer.cjs](../test/viewer.cjs) and test the new ID through a full round. Check the original five as well.
 
 ## Pack and verify
 
@@ -154,6 +156,7 @@ npm run build
 node --test test/*.mjs
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
+npm run test:viewer
 MOTION=1 node test/framing.cjs capture-work/framing
 ```
 

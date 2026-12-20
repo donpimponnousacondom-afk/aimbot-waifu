@@ -43,7 +43,7 @@ export class SoftwareRenderer{
  getPixelRatio(){return this.ratio}
  setPixelRatio(n){this.desired=n}
  setSize(w,h){
-   const ratio=this.ratio=Math.min(this.desired,Math.sqrt((document.querySelector('#menu').hidden?540000:1350000)/(w*h)))
+   const ratio=this.ratio=Math.min(this.desired,Math.sqrt((document.querySelector('#menu')?.hidden?540000:1350000)/(w*h)))
    this.width=this.domElement.width=Math.max(1,Math.round(w*ratio))
    this.height=this.domElement.height=Math.max(1,Math.round(h*ratio))
    this.frame=this.ctx.createImageData(this.width,this.height)
