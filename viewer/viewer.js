@@ -1,6 +1,6 @@
 import './viewer.css'
 import {cast} from '../src/data.js'
-import {timingsFor} from '../src/partner.js'
+import {durations,timingsFor} from '../src/partner.js'
 import {linesForPose} from '../src/reactions.js'
 import {icon,fillIcons} from '../src/icons.js'
 import {makeSound} from '../src/sound.js'
@@ -10,6 +10,7 @@ import {makeStage} from './stage.js'
 const $=selector=>document.querySelector(selector)
 const pressed=(button,on)=>button.setAttribute('aria-pressed',String(on))
 const poses={
+  mask:'Fox mask',lucky:'Lucky paw',
   fluff:'Foxtail',brag:'Ta-da!',
   wave:'Wave',shy:'Blush',laugh:'Laugh',
   palm:'Facepalm',angry:'Angry',slap:'Slap',
@@ -52,6 +53,7 @@ const cards=cast.map(({name,paper},i)=>{
 const buttons=Object.keys(poses).map(key=>{
   const button=document.createElement('button')
   button.dataset.pose=key
+  button.classList.toggle('signature',!Object.hasOwn(durations,key))
   button.innerHTML=glyph(key)+poses[key]
   button.onclick=()=>play(key)
   return button

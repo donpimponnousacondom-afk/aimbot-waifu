@@ -55,9 +55,11 @@ export function makeStage(stage,canvas,portraits,cue){
   // it to the neck before rendering the main view in the same frame.
   function portrait({id,head,neck,face},t){
     const card=portraits[id],size=Math.min(196,width,height)
+    portraitCam.zoom=id===5?.87:1
+    portraitCam.updateProjectionMatrix()
     photo.add(head)
     head.rotation.set(-.03,id%2?.13:-.11,.03*(id-2))
-    face.update(t,.03,{happy:[.15,.04,.68,.28,.21][id]??.22,anger:0,sad:0,surprise:0,blush:.23,closed:0,talk:0,gazeX:0,gazeY:0})
+    face.update(t,.03,{happy:[.15,.04,.68,.28,.21,.23][id]??.22,anger:0,sad:0,surprise:0,blush:.23,closed:0,talk:0,gazeX:0,gazeY:0})
     renderer.setViewport(0,0,size,size)
     renderer.clear()
     renderer.render(photo,portraitCam)
@@ -83,7 +85,7 @@ export function makeStage(stage,canvas,portraits,cue){
     actor=next
     rig.add(actor.group)
     tint(id)
-    // The chosen character gets priority over the other four cards.
+    // The chosen character gets priority over the remaining cards.
     cast.forEach((_,i)=>{if(i!==id)load(i).catch(console.warn)})
     return true
   }

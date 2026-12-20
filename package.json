@@ -1,7 +1,7 @@
 {
   "name": "aimpop",
   "version": "1.0.0",
-  "description": "A 3D aim trainer with five very opinionated companions.",
+  "description": "A 3D aim trainer with six very opinionated companions.",
   "scripts": {
     "build": "vite build && node art/pack.mjs",
     "dev": "vite",

@@ -101,7 +101,7 @@ test('five checkpoints, one verified score, idempotent retry and single-use fini
 
 test('anonymous identity is bound to the signed profile and round',async t=>{
   const {api,advance}=sandbox(t)
-  for(const bad of [{mode:3},{partner:-1},{name:'<tag>'},{name:'  '},{name:'a'.repeat(17)}])
+  for(const bad of [{mode:3},{partner:-1},{partner:6},{partner:5.5},{name:'<tag>'},{name:'  '},{name:'a'.repeat(17)}])
     assert.throws(()=>api.start({...user,...bad}),Rejected)
   const {data,cookie}=api.start(user)
   const second=api.start(user,cookie)

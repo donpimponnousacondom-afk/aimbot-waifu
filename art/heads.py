@@ -2,10 +2,10 @@
 No textures. Sculpted locks, ornaments, iridescent tips and highlights are mesh.
 The heads face -Y, with Z up and one Blender unit per face radius.
 The face is blank here. The playable expressions live in src/face.js.
-Use -- followed by indices 0 to 4 to regenerate only those GLBs.
+Use -- followed by indices 0 to 5 to regenerate only those GLBs.
 """
 import bpy, sys
-from math import sin, cos, pi, sqrt
+from math import sin, cos, pi, sqrt, asin
 from mathutils import Vector as V, Euler, Matrix
 from mathutils.bvhtree import BVHTree
 from functools import lru_cache
@@ -18,7 +18,7 @@ scene=bpy.context.scene
 scene.unit_settings.system='METRIC'
 scene.unit_settings.scale_length=1
 tau=pi*2
-names=['Yuzu','Nami','Momo','Sora','Rei']
+names=['Yuzu','Nami','Momo','Sora','Rei','Mika']
 @lru_cache(None)
 def c(s):
     if type(s)==tuple: return s
@@ -201,9 +201,11 @@ def hairbase(i):
         ('485ad4','1b2161','71caff','b5e9ff'),
         ('ff8eb9','ac3f77','ffc3d5','fff8dc'),
         ('84eed0','177985','b6ffd4','f7ffbc'),
-        ('442448','1a1529','8d3359','c685ad')][i]
+        ('442448','1a1529','8d3359','c685ad'),
+        ('39263f','1e142c','c21d4a','9a647e')][i]
     part()
     ball((0,0,0),(1,.87,.93),SKIN,n=64,h=40,mat=0)
+    if i==5:return
     # back cap lifted from face
     ball((0,.135,.17),(1.095,.94,.975),lambda u,t:split(t,hShade,mix(hMain,hShade,.48),hMain),n=36,h=21)
     for s in [-1,1]:
@@ -234,6 +236,7 @@ def short_mantle(i):
 
 def bangs(i):
     # Draw forward from crown to brow. Locks taper to off-center points.
+    if i==5:return
     for s in [-1,1]:
         lock([(.068*s,.064,1.035,.10,.045),(.42*s,-.107,1.02,.272,.139),(.75*s,-.335,.767,.35,.159),
               (.915*s,-.448,.314,.236,.153),(.896*s,-.435,-.136,.196,.14),(.958*s,-.455,-.53,.129,.117),
@@ -347,6 +350,8 @@ def shade_assembly(obs):
                 dist=tree.ray_cast(pt,ray,.33)[-1]
                 if dist is not None:total+=w*(1-dist/.33)
             factor=min(1.,total/7.9)
+            # The fine raised markings on polished lacquer stay bright.
+            if n=='FoxMask':factor*=.38
             if n=='Head' and v.index<64*41:
                 r*=1-.4*factor
                 g*=1-.69*factor
@@ -365,11 +370,20 @@ def save(i):
     idx=i; pieces={}
     col=bpy.data.collections.new(names[i])
     scene.collection.children.link(col)
-    hairbase(i);bangs(i); [fox,nami,momo,sora,rei][i]()
+    hairbase(i);bangs(i); [fox,nami,momo,sora,rei,mika][i]()
     obs={n:p.bake() for n,p in pieces.items()}
     shade_assembly(obs)
+    if 'FoxMask' in obs:
+        # Model in its pinned orientation for contact shading, then leave
+        # the ornament facing forward when the player resets its rotation.
+        mask,bell=obs['FoxMask'],obs['FoxBell']
+        undo=mask_rotation.to_matrix().transposed()
+        mask.data.transform(undo.to_4x4())
+        bell.data.transform(undo.to_4x4())
+        bell.location=undo@(bell.location-mask.location)
+        mask.rotation_euler=mask_rotation
     for n,o in obs.items():
-        if n!='Head':o.parent=obs['Head']
+        if n!='Head':o.parent=obs['FoxMask' if n=='FoxBell' else 'Head']
         o.select_set(True)
     bpy.context.view_layer.objects.active=obs['Head']
     print(names[i],sum(2*len(p.f) for p in pieces.values()),'triangles')
@@ -698,9 +712,184 @@ def rei():
     lock([(-.057,.196,1.013,.071),(-.376,.149,1.222,.073),(-.514,.116,1.11,.056),(-.54,.114,.884,.001)],n=11,h=13)
     part()
 
+# Mika is sewn in large panels rather than individual pointed strands.
+scarlet='fa2440'
+lining='ffe1b7'
+honey='ffd168'
+mask_rotation=Euler((-.22,-.27,.45))
+mask_pivot=V((.756,-.795,.765))
+
+def mika_cap():
+    # Unroll the fringe from the crown. Each panel has an indented welt on
+    # either side and curls under slightly at its blunt lower edge.
+    bounds=[-pi,-2.16,-1.28,-.85,-.564,-.356,.203,.455,.78,1.26,2.1,pi]
+    for j,(a,b) in enumerate(zip(bounds,bounds[1:])):
+        def surface(u,t):
+            f=.5-.5*cos(u*pi)
+            a0=a+(b-a)*f
+            angle=a0+.075*sin(t*pi)*cos(a0)
+            q=abs(a0)
+            cut=clamp((q-.49)/.29)
+            cap=.151+.012*cos((a0+.05)*7.2)-cut*.075
+            n=clamp((q-.714)/.555)
+            edge=cap*(1-n*n*(3-2*n))-(.82+.14*cos(a0*2))*n*n*(3-2*n)
+            # Round the felt's folded edge over a thin darker inner layer.
+            fold=clamp(1-t/.16)
+            seam=clamp(1-min(f,1-f)*19)
+            edge+=.038*seam**2+.047*fold**2
+            latitude=(edge-.18)/1.07
+            theta=latitude+(pi*.5-latitude)*max(0,(t-.054)/.946)
+            theta-=.068*n*(1-t)
+            radius=cos(theta)*(1-.132*fold**3-.01*seam**2)
+            z=.18+1.064*sin(theta)
+            x=1.135*radius*sin(angle)
+            y=.062-1.071*radius*cos(angle)
+            shade=split(t,'27192e','37263c','493247')
+            # A soft band across the fringe catches light like brushed velvet.
+            shine=max(0,cos((t-.404-.058*sin(angle*2.7))*pi))**47
+            shade=mix(shade,'815578',(.31+.09*(j%3))*shine)
+            shade=mix(shade,'180f22',max(.65*seam,.75*fold))
+            return (x,y,z),shade
+        grid(surface,12,23,1,False)
+        if j in (1,2,4,8,10):
+            # Two-thread seam. The shorter stitches taper at the crown.
+            def thread(t):
+                x,y,z=surface(.055,t)[0]
+                return x*1.004,(y-.062)*1.004+.062,z+.004
+            curve([(*thread(.175+k*.806/16),.006) for k in range(17)],'251a30',5,23)
+            for k in range(11):
+                t=.199+k*.062
+                curve([(*thread(t+l*.014),.0069) for l in range(3)],'77566b',5,2)
+    for s in [-1,1]:
+        # Felt sideburns sit away from the face so brows remain readable.
+        curve([(.672*s,-.473,.73,.021,.011),(.825*s,-.592,.376,.178,.111),
+               (.866*s,-.595,-.029,.184,.128),(.856*s,-.583,-.392,.166,.113),
+               (.788*s,-.558,-.702,.117,.086),(.679*s,-.593,-.916,.061,.042),
+               (.589*s,-.626,-1.031,.001,.001)],
+              lambda u,t:split(t,hMain,'442038',hTip),16,24,(.5*s,-1,.21),hair=True)
+        curve([(.654*s,-.554,.643,.063,.022),(.801*s,-.678,.352,.16,.098),
+               (.941*s,-.625,.094,.134,.072),(1.095*s,-.507,.005,.066,.059),
+               (1.24*s,-.423,.059,.001,.001)],
+              lambda u,t:split(t,hMain,'302138','8f2049'),12,18,(.46*s,-1,.28),hair=True)
+
+def mika_tails():
+    for s in [-1,1]:
+        part('Tail'+side(s),(.947*s,.121,.515))
+        # One stuffed crescent per side. Terminate behind the elbow so the
+        # hand can point, salute and come back to rest without snagging.
+        def fabric(u,t):
+            col=mix('22172e',hMain,.82*sin(pi*t))
+            col=mix(col,hTip,clamp((t-.44)/.49)**1.34)
+            return mix(col,hShade,.43*clamp(1-cos(u*tau))+.08*sin(4*tau*u))
+        p=[(.83*s,.195,.623,.001,.001),(.989*s,.195,.477,.244,.228),
+           (1.121*s,.243,.107,.319,.288),(1.166*s,.315,-.344,.351,.32),
+           (1.225*s,.401,-.813,.388,.358),(1.37*s,.496,-1.243,.415,.38),
+           (1.621*s,.594,-1.563,.325,.302),(1.839*s,.614,-1.7,.186,.188),
+           (1.921*s,.6,-1.737,.084,.093),(1.944*s,.594,-1.744,.001,.001)]
+        skin,_=curve(p,fabric,22,36,F=(s*.15,-1,.05))
+        for sign in (-1,1):
+            # Keep each seam on a sampled meridian of the curved surface.
+            meridian=sign*3/22
+            curve([(*skin(meridian,j/36),.0075) for j in range(4,34)],
+                  lambda u,t:mix('4b334e','d85971',clamp((t-.46)*2)),6,29)
+            for k in range(6):
+                t=.586+k*.049
+                curve([(*skin(meridian,t+j*.009),.0105) for j in range(3)],'ed8695',5,3)
+        part('Ear'+side(s),(s*.987,-.105,.52))
+        # A pair of forked ribbon loops, stitched with floating gold threads.
+        for j in [-1,1]:
+            q=[(.964,-.246,.544,.074,.042),(1.141,-.285,.572+j*.112,.167,.089),
+               (1.313,-.298,.593+j*.251,.139,.063),(1.444,-.239,.615+j*.309,.053,.032),
+               (1.519,-.198,.596+j*.341,.001,.001)]
+            ribbon,_=curve([(s*x,y,z,w,d) for x,y,z,w,d in q],
+                           lambda u,t:split(t,'a40b32',scarlet,'e4153e'),12,16,mat=2)
+            curve([(*ribbon(.083*s*j,t/16),.012) for t in range(4,14)],honey,6,9,mat=3)
+            curve([(*ribbon(-.092*s*j,t/16),.014*(1-t/15)) for t in range(3,13)],'830f31',6,9)
+        ball((s*1.042,-.303,.568),(.143,.126,.132),scarlet,n=13,h=10,mat=2)
+        for k in range(5):
+            a=k*tau/5
+            ball((s*1.051+.068*sin(a),-.418,.573+.068*cos(a)),
+                 (.04,.03,.059),lining,(0,a,0),n=8,h=6)
+        bead((s*1.051,-.447,.573),.045,honey)
+        part()
+
+def mika_mask():
+    # Shape the mask facing out so an identity rotation is the worn pose.
+    # In the native file it is pinned at an angle on her right temple.
+    part('FoxMask',(0,0,0))
+    ink='28162b'
+    porcelain='fffaf0'
+    vermilion='eb193b'
+    for s in [-1,1]:
+        curve([(.136*s,.006,.136,.096,.067),(.254*s,.0,.22,.143,.082),
+               (.336*s,.009,.351,.088,.062),(.376*s,.027,.497,.031,.029),
+               (.389*s,.038,.527,.001,.001)],porcelain if s<0 else vermilion,14,18)
+        curve([(.217*s,-.07,.197,.016,.008),(.272*s,-.072,.272,.059,.017),
+               (.337*s,-.04,.39,.027,.014),(.365*s,-.025,.458,.001,.001)],
+               vermilion if s<0 else '561035',11,13)
+    # A diamond-shaped lacquer shell. Red paint wraps one temple, leaving
+    # a white bridge, muzzle and cheek. The eyes and whiskers sit on top.
+    def width(t):
+        return .392*max(.0001,sin(t*pi))**.61*(.74+.44*t)
+    def depth(t):
+        return .161*max(.0001,sin(t*pi))**.55
+    def shell(u,t):
+        # Follow the paint line with two closely spaced columns instead
+        # of letting linear vertex interpolation leave a sawtooth edge.
+        z=-.353+t*.684
+        edge=asin(.9999*clamp((.091-.101*sin(z*9))/width(t)))
+        k=round(58*u)
+        if k<21:
+            angle=edge+.01+(pi-2*edge-.02)*k/20
+            color=vermilion
+        else:
+            angle=pi-edge+.01+(pi+2*edge-.02)*(k-21)/36
+            color=porcelain
+        return (sin(angle)*width(t),-cos(angle)*depth(t),z),color
+    grid(shell,58,33)
+    def front(x,z):
+        t=(z+.353)/.684
+        return -depth(t)*sqrt(max(0,1-(x/width(t))**2))
+    def line(points,col,n=10):
+        curve([(x,front(x,z)-.003,z,r,r*.49) for x,z,r in points],col,8,n)
+    for s in [-1,1]:
+        line([(s*x,z,r) for x,z,r in [(.071,-.059,.002),(.115,-.009,.019),
+                        (.188,.01,.031),(.265,.023,.022),(.327,.07,.001)]],ink,14)
+        line([(s*.144,.097,.001),(s*.201,.136,.015),(s*.257,.148,.002)],
+             vermilion if s<0 else honey)
+        for j in range(2):
+            line([(s*.182,-.104-j*.069,.001),(s*.249,-.081-j*.063,.016),
+                  (s*(.312-j*.023),-.048-j*.053,.001)],vermilion if s<0 else porcelain)
+        line([(0,-.249,.011),(s*.049,-.27,.009),(s*.087,-.247,.001)],ink)
+    curve([(0,-.134,-.198,.001,.001),(0,-.14,-.207,.052,.026),
+           (0,-.134,-.225,.046,.023),(0,-.125,-.255,.002,.001)],ink,12,10)
+    stud((0,-.143,.161),.06,honey,ar=.78,mat=3)
+    bead((0,-.161,.161),.015,'fff4d2',8,6)
+    M.pivot=mask_pivot
+    rot=mask_rotation.to_matrix()
+    M.v=[rot@v for v in M.v]
+    # Keep the bell under the mask hierarchy, with its own pivot at the loop.
+    hanger=V((0,-.041,-.316))
+    part('FoxBell',hanger)
+    torus((0,-.042,-.364),.05,.011,honey,n=14)
+    p=V((0,-.061,-.492))
+    bead(p,.114,'ffb226',18,12)
+    torus(p,.114,.011,honey,rot=(pi*.5,.16,0),n=20)
+    ball(p+V((.001,-.105,-.043)),(.019,.011,.02),ink,n=9,h=6)
+    curve([(.001+p.x,p.y-.101,p.z-.043,.007),(.001+p.x,p.y-.083,p.z-.08,.008),
+           (.001+p.x,p.y-.061,p.z-.098,.003)],ink,6,6)
+    M.pivot=mask_pivot+rot@hanger
+    M.v=[rot@v for v in M.v]
+    part()
+
+def mika():
+    mika_cap()
+    mika_tails()
+    mika_mask()
+
 if __name__=='__main__':
     args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
-    draws=[save(i) for i in (map(int,args) if args else range(5))]
+    draws=[save(i) for i in (map(int,args) if args else range(len(names)))]
     if not args:
         for workspace in bpy.data.screens:
             for area in workspace.areas:

@@ -1,5 +1,5 @@
 import {createHash,createHmac,timingSafeEqual,randomBytes} from 'node:crypto'
-import {verifyRound} from '../shared/round.js'
+import {verifyRound,validPartner} from '../shared/round.js'
 import {packet,cleanName} from '../shared/protocol.js'
 export class Rejected extends Error{
  constructor(code,status=400){super(code);this.status=status}
@@ -36,7 +36,7 @@ export function service({secret,repo,now=Date.now}){
  }
  function start(input,cookie){
   const {mode,partner}=input,name=cleanName(input.name)
-  check(modeOK(mode)&&Number.isInteger(partner)&&partner>=0&&partner<5&&name,'profile')
+  check(modeOK(mode)&&validPartner(partner)&&name,'profile')
   const id=player(cookie)||rand(12),began=now()
   const run=rand(16),seed=randomBytes(4).readUInt32BE()
   const ticket=sign({id,run,mode,partner,name,seed,began,end:began+600000,seq:0,count:0,mark:began,ms:0})

@@ -60,6 +60,10 @@ async function main(){
    await p.waitForSelector('#rangeLive[data-status=online]',{state:'attached'})
   }
   await snap(page,'lobby')
+  await page.click('[data-action=pick][data-val="5"]')
+  await page.waitForSelector('[data-action=start]:enabled')
+  assert.equal(await page.textContent('#partnerName'),'Mika')
+  assert.match(await page.getAttribute('#openViewer','href'),/id=5&pose=mask/)
   await page.click('#rangeName')
   await page.fill('#rangeAlias','Test Pilot')
   await page.click('#leaderboard form button')
@@ -88,6 +92,7 @@ async function main(){
     await p.waitForFunction(()=>document.querySelector('.lb-medals').textContent.includes('Test Pilot'))
     assert.match(await p.locator('.lb-online span').textContent(),/^0 players/)
     assert.equal(await p.locator('#leaderboard tbody tr').count(),1)
+    assert.equal(await p.locator('#leaderboard tbody .lb-coach').textContent(),'Mika')
     await snap(p,p===page?'board':'touch')
     await p.click('.lb-close')
   }

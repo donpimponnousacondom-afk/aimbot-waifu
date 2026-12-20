@@ -85,7 +85,7 @@ main {
 h1 {font-size:clamp(48px,7.8svh,82px);text-transform:uppercase;letter-spacing:-.075em;line-height:.96}
 #trait {display:inline-flex;align-items:center;gap:7px;background:var(--accent);border:var(--line);padding:.38em .89em;font-weight:800;border-radius:100px;font-size:clamp(14px,1.18vw,18px);transform:rotate(-5deg);letter-spacing:-.025em;line-height:1.1}
 #trait svg {width:18px;height:18px}
-#roster {display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(8px,1vw,15px)}
+#roster {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:clamp(7px,.92vw,14px)}
 .portrait {position:relative;display:flex;flex-direction:column;gap:0;background:white;box-shadow:var(--step);border:var(--line);border-radius:15px;min-width:0}
 .portrait canvas {width:100%;height:clamp(56px,8.7svh,94px);object-fit:cover;object-position:50% 43%;background:linear-gradient(135deg,#fff7,transparent),var(--color);border-radius:13px 13px 0 0}
 .portrait span {width:100%;border-top:var(--line);padding:3px 0 4px;font-size:clamp(13px,1.1vw,17px);font-weight:800;letter-spacing:-.02em}
@@ -104,8 +104,8 @@ h2 {font-size:clamp(21px,2.75svh,30px);letter-spacing:-.05em}
   border:1.8px solid var(--ink);box-shadow:0 2px var(--ink);font-weight:730;font-size:clamp(14px,1.18vw,18px);
   justify-content:flex-start;padding-inline:clamp(9px,1.17vw,17px);letter-spacing:-.02em;
 }
-#poses :is([data-pose=fluff],[data-pose=brag]) {grid-column:span 3;background:#f1f7ff}
-#poses :is([data-pose=fluff],[data-pose=brag])::after {content:"✦";margin-left:auto;color:var(--tone)}
+#poses .signature {grid-column:span 3;background:color-mix(in srgb,var(--tint) 18%,white)}
+#poses .signature::after {content:"✦";margin-left:auto;color:var(--tone)}
 #poses button[aria-pressed=true] {background:var(--accent);box-shadow:inset 0 0 0 1px var(--tone),0 2px var(--ink)}
 #poses svg {width:clamp(21px,3.15svh,29px);height:auto}
 #replay {height:clamp(44px,6svh,60px);font:900 clamp(16px,2.05svh,20px) var(--title);color:white;background:var(--ink);box-shadow:0 3px var(--tone);letter-spacing:-.03em}
@@ -117,6 +117,12 @@ h2 {font-size:clamp(21px,2.75svh,30px);letter-spacing:-.05em}
   #replay:hover {background:#343552;box-shadow:0 5px var(--tone)}
 }
 #poses button:active,.key:active,.portrait:active {transform:translateY(2px);box-shadow:none}
+@media (min-width:861px) and (min-height:741px) {
+  main:has(.signature) {padding-top:1svh;padding-bottom:1svh}
+  .panel:has(.signature) {gap:1.55svh}
+  #poses:has(.signature) {row-gap:1svh}
+  #poses:has(.signature) button {height:clamp(35px,4.78svh,51px)}
+}
 @media (min-width:861px) and (max-height:740px) {
   main {padding-top:6px;gap:3.3vw;padding-bottom:18px}
   .panel {gap:11px}.actions {margin-top:4px}

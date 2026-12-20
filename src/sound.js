@@ -93,14 +93,21 @@ export function makeSound() {
     tone(t+.025,f*1.003,d*.9,v*.19,f,'sine',dest)
   }
 
-  // Start, inflection and final pitch in semitones, vowel, duration, pause, stress.
-  // An uneven rhythm keeps the short calls distinct under the shot sounds.
-  const greetings=[
-    [[10,16,12,0,.104],[17,18,8,1,.115]],               // Yuzu, a clipped challenge
-    [[7,9,10,3,.12,.064],[10,14,17,2,.185]],             // Nami, tentative
-    [[12,17,16,1,.09],[15,19,18,0,.11],[19,22,18,1,.11]],
-    [[10,13,10,1,.108,.038],[13,13,6,0,.128]],
-    [[9,14,12,2,.183],[10,15,8,1,.14]]
+  // Keep the entire voice and selection note together for each coach.
+  // Each syllable gives three pitches in semitones, vowel, duration, pause and stress.
+  const voices=[
+    {key:81,pitch:51,length:.13,bend:.30,attack:.012,q:2.6,scale:1.02,breath:3240,
+      wave:[[10,16,12,0,.104],[17,18,8,1,.115]]}, // Yuzu
+    {key:83,pitch:53,length:.185,bend:.54,attack:.025,q:2.4,scale:1.08,breath:4500,
+      wave:[[7,9,10,3,.12,.064],[10,14,17,2,.185]]}, // Nami
+    {key:86,pitch:55,length:.145,bend:.35,attack:.014,q:2.8,scale:1.13,breath:3630,
+      wave:[[12,17,16,1,.09],[15,19,18,0,.11],[19,22,18,1,.11]]}, // Momo
+    {key:79,pitch:49,length:.16,bend:.28,attack:.011,q:3.2,scale:.98,breath:2650,
+      wave:[[10,13,10,1,.108,.038],[13,13,6,0,.128]]}, // Sora
+    {key:78,pitch:48,length:.17,bend:.45,attack:.022,q:2.5,scale:.92,breath:2080,
+      wave:[[9,14,12,2,.183],[10,15,8,1,.14]]}, // Rei
+    {key:88,pitch:52,length:.114,bend:.66,attack:.014,q:3.1,scale:1.04,breath:2950,
+      wave:[[11,11,10,3,.116,.085],[12,12,8,1,.101]]} // Mika
   ]
   const calls={
     happy:[[12,16,14,0],[16,21,19,1]],
@@ -129,11 +136,12 @@ export function makeSound() {
   const formants=[[875,1540,3220],[470,2550,3390],[570,1060,2950],[350,1020,2460]]
   function chirp(t,i,name) {
     if(t<nextVoice) return
-    const syllables=name==='wave'?greetings[i]:calls[name]??(i===1?namiCalls[name]:null)
+    const voice=voices[i]
+    const syllables=name==='wave'?voice.wave:calls[name]??(i===1?namiCalls[name]:null)
     if(!syllables) return
     nextVoice=t+.52
-    const pitch=[51,53,55,49,48][i] + rand(-.45,.45)
-    const length=name==='laugh'?.092:[.13,.185,.145,.16,.17][i]
+    const pitch=voice.pitch + rand(-.45,.45)
+    const length=name==='laugh'?.092:voice.length
     const speaker=gain(pan(.25),i===1?.79:1)
     // Small accents belong to the gesture, so they share the voice cooldown.
     if(name==='inspect'){
@@ -146,27 +154,27 @@ export function makeSound() {
     else if(name==='rage')tone(t,142,.17,.057,95,'triangle',speaker,.015)
     for(const [a,b,c,vowel,d=length,gap=.01,stress=1] of syllables) {
       const o=ac.createOscillator()
-      o.type=i===1||vowel===3?'triangle':'sawtooth'
+      o.type=i===1||i===5||vowel===3?'triangle':'sawtooth'
       o.frequency.setValueAtTime(hz(a+pitch),t)
-      o.frequency.exponentialRampToValueAtTime(hz(b+pitch),t+d*[.30,.54,.35,.28,.45][i])
+      o.frequency.exponentialRampToValueAtTime(hz(b+pitch),t+d*voice.bend)
       o.frequency.exponentialRampToValueAtTime(hz(c+pitch),t+d)
       if(name==='rage'||name==='panic'){
         for(let j=1;j<=6;j++)o.detune.linearRampToValueAtTime((j%2?1:-1)*37,t+j*d/6)
       }
       const e=gain(speaker,0)
       e.gain.setValueAtTime(0,t)
-      e.gain.linearRampToValueAtTime(.182*stress,t+[.012,.025,.014,.011,.022][i])
+      e.gain.linearRampToValueAtTime(.182*stress,t+voice.attack)
       e.gain.linearRampToValueAtTime(.125*stress,t+d*.63)
       e.gain.linearRampToValueAtTime(0,t+d)
       for(const f of formants[vowel]) {
         const bp=ac.createBiquadFilter()
         bp.type='bandpass'
-        bp.Q.value=[2.6,2.4,2.8,3.2,2.5][i]
-        bp.frequency.value=f*[1.02,1.08,1.13,.98,.92][i]
+        bp.Q.value=voice.q
+        bp.frequency.value=f*voice.scale
         o.connect(bp).connect(e)
       }
       o.connect(gain(e,o.type==='triangle'?.29:.15))
-      hiss(t,[3240,4500,3630,2650,2080][i],.08,.075*stress,.9,speaker,.012)
+      hiss(t,voice.breath,.08,.075*stress,.9,speaker,.012)
       o.start(t)
       o.stop(t+d)
       t+=d+gap
@@ -176,7 +184,7 @@ export function makeSound() {
   function play(name,index=0,value=0) {
     if(!ac || muted || document.hidden) return
     const t=ac.currentTime
-    const i=Number.isInteger(index) && index>=0 && index<5 ? index : 0
+    const i=Number.isInteger(index) && index>=0 && index<voices.length ? index : 0
     switch(name) {
       case 'hover':
         if(t-lastHover<.06) return
@@ -185,8 +193,32 @@ export function makeSound() {
         break
       case 'select':
         ping(t,76,.08,.12)
-        ping(t+.05,[81,83,86,79,78][i],.075,.18)
+        ping(t+.05,voices[i].key,.075,.18)
         break
+      case 'mask':
+      case 'peek': {
+        if(i!==5)return
+        // Cloth sweeps in from the right. The bell answers on the way back.
+        const reveal=name==='peek'
+        const from=pan(reveal?0:.28),to=pan(reveal?.28:0)
+        hiss(t,1390,.235,.112,.8,from,.068)
+        hiss(t+.054,3650,.205,.068,1.3,to,.071)
+        ping(t+.138,reveal?88:93,.056,.34,to)
+        ping(t+.218,reveal?97:88,.044,.46,to)
+        break
+      }
+      case 'lucky': {
+        if(i!==5)return
+        // Each bend of the paw plucks a short, slightly sharp string.
+        const hand=pan(.14)
+        for(const [delay,note] of [[.37,76],[.81,81]]){
+          const at=t+delay,f=hz(note)
+          hiss(at,2930,.043,.089,1.1,hand)
+          tone(at,f*1.022,.32,.101,f,'triangle',hand)
+          tone(at,f*2.01,.14,.037,f*2,'sine',hand)
+        }
+        break
+      }
       case 'swish': {
         if(i!==1)return
         // A soft low puff and a finer rustle follow the tip across the lens.

@@ -38,7 +38,7 @@ h1{transform:rotate(-4deg);margin:0 -1% 0 -1%}
 #openViewer svg:last-child{width:.95em;height:.95em;color:var(--orange)}
 #openViewer:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.2em}
 #openViewer:active{transform:translateY(1px)}
-#partners,#difficulties{display:grid;gap:3.15%;grid-template-columns:repeat(5,1fr)}
+#partners,#difficulties{display:grid;gap:2.55%;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 #difficulties{grid-template-columns:repeat(3,1fr);gap:2.9%}
 .card{position:relative;aspect-ratio:1/1.05;border:var(--inkline);border-radius:21%;box-shadow:0 4px var(--ink);background:var(--swatch);min-width:0}
 .card canvas{position:absolute;width:100%;height:100%;border-radius:17%;inset:0}

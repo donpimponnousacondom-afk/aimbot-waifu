@@ -33,8 +33,8 @@ async function main(){
     }
 
     const page = await open()
-    assert.equal(await page.locator('button[data-coach]').count(),5)
-    for(let i=0;i<5;i++){
+    assert.equal(await page.locator('button[data-coach]').count(),6)
+    for(let i=0;i<6;i++){
       const coach = 'button[data-coach="'+i+'"]'
       await page.click(coach)
       await page.waitForSelector(coach+'[aria-pressed=true]')
@@ -50,7 +50,7 @@ async function main(){
         }
         return keys.sort()
       })
-      const expected=i===1?[...poses,'fluff','brag'].sort():poses
+      const expected=[...poses,...({1:['fluff','brag'],5:['mask','lucky']}[i]||[])].sort()
       assert.deepEqual(played,expected,'reactions for coach '+i)
       assert.deepEqual(Object.keys(timingsFor(i)).sort(),expected)
     }
@@ -59,7 +59,7 @@ async function main(){
     await page.click('#link')
     const shared = new URL(await page.evaluate(()=>navigator.clipboard.readText()))
     assert.equal(shared.pathname,'/viewer/')
-    assert.equal(shared.searchParams.get('id'),'4')
+    assert.equal(shared.searchParams.get('id'),'5')
     assert.equal(shared.searchParams.get('pose'),'palm')
     for(const action of ['#spin','#loop','#sound']){
       const before = await page.getAttribute(action,'aria-pressed')
@@ -119,7 +119,18 @@ async function main(){
     assert.equal(await phone.locator('[data-pose=fluff],[data-pose=brag]').count(),0)
     assert.equal(new URL(phone.url()).searchParams.get('pose'),'wave')
     assert.deepEqual(errors,[])
-    console.log('PASS viewer, 5 coaches × 21 reactions plus Nami’s two extras, playback, rotation, touch and deep links')
+    await phone.goto(url+'?id=5&pose=mask')
+    await phone.waitForSelector('#stage[data-ready=true]')
+    await phone.waitForSelector('button[data-pose=mask][aria-pressed=true]')
+    assert.equal(await phone.textContent('#name'),'Mika')
+    await phone.tap('button[data-pose=lucky]')
+    assert.equal(new URL(phone.url()).searchParams.get('pose'),'lucky')
+    await phone.tap('button[data-coach="0"]')
+    await phone.waitForSelector('#stage[data-ready=true]')
+    assert.equal(await phone.locator('[data-pose=mask],[data-pose=lucky]').count(),0)
+    assert.equal(new URL(phone.url()).searchParams.get('pose'),'wave')
+    assert.deepEqual(errors,[])
+    console.log('PASS viewer, 6 coaches × 21 reactions plus four extras, playback, rotation, touch and deep links')
   }finally{
     await browser?.close()
     await server.close()

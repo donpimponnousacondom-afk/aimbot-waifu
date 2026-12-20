@@ -10,6 +10,8 @@ export const SPAWN=0, SHOT=1, EXPIRE=2, RESIZE=3
 const UNIT=1e6
 const check=ok=>{if(!ok)throw new Error('Invalid round history')}
 const within=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max
+// IDs are stable in signed sessions and saved leaderboard rows.
+export const validPartner=id=>within(id,0,5)
 const quantize=x=>Math.round(x*UNIT)
 
 // Camera angles in radians. A stationary cursor/touch shot also records its
@@ -96,7 +98,7 @@ function validateView(e,flags){
   }
 }
 export function verifyRound({seed,mode,partner,events,ms,final}){
-  check(within(seed,0,4294967295)&&within(mode,0,2)&&within(partner,0,4))
+  check(within(seed,0,4294967295)&&within(mode,0,2)&&validPartner(partner))
   check(within(ms,0,30000)&&(!final||ms===30000))
   check(Array.isArray(events)&&events.length>0&&events.length<=1200)
   const d=difficulties[mode],life=Math.round(d.life*UNIT),next=targetSequence(seed,d)

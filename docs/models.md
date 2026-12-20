@@ -2,11 +2,11 @@
 
 A companion combines two Blender models, a live face and a small seat with a handle. The head and body files contain geometry and named joints. JavaScript controls the pose, so the same models can point, recoil, blink and react to a hit at any time.
 
-[Open the 3D viewer](https://aimpop.vercel.app/viewer/) · [Run a companion in your own scene](#try-a-companion-in-its-own-scene) · [Edit in Blender](#edit-in-blender) · [Change a reaction](#change-a-reaction) · [Add a sixth companion](#add-a-sixth-companion)
+[Open the 3D viewer](https://aimpop.vercel.app/viewer/) · [Run a companion in your own scene](#try-a-companion-in-its-own-scene) · [Edit in Blender](#edit-in-blender) · [Change a reaction](#change-a-reaction) · [Add a companion](#add-a-companion)
 
 ## Try a companion in its own scene
 
-To inspect a pose without installing anything, open [Yuzu’s facepalm](https://aimpop.vercel.app/viewer/?id=0&pose=palm), turn on **Loop** and rotate the model to see how her wrist bends. **Copy link** saves the character ID and the pose key used by `actor.react()` in the URL. Try any of the five links in the table below.
+To inspect a pose without installing anything, open [Yuzu’s facepalm](https://aimpop.vercel.app/viewer/?id=0&pose=palm), turn on **Loop** and rotate the model to see how her wrist bends. **Copy link** saves the character ID and the pose key used by `actor.react()` in the URL. Try any of the six links in the table below.
 
 To edit the code, run `npm ci` and `npm run dev` from the repository root. At the address Vite prints, open `/viewer/` for the [full viewer](../viewer/) or `/examples/companion.html?id=3` for a [minimal WebGL 2 example](../examples/companion.html) with Sora. Click the example canvas to cycle through gestures. You can also copy the following into a new HTML file next to the repository’s `index.html`.
 
@@ -57,12 +57,13 @@ For another Three.js project, bring over [partner.js](../src/partner.js), [face.
 | 2 | Momo | [head2.glb](../public/models/head2.glb) | [body2.glb](../public/models/body2.glb) | [`rally`](https://aimpop.vercel.app/viewer/?id=2&pose=rally) |
 | 3 | Sora | [head3.glb](../public/models/head3.glb) | [body3.glb](../public/models/body3.glb) | [`inspect`](https://aimpop.vercel.app/viewer/?id=3&pose=inspect) |
 | 4 | Rei | [head4.glb](../public/models/head4.glb) | [body4.glb](../public/models/body4.glb) | [`smug`](https://aimpop.vercel.app/viewer/?id=4&pose=smug) |
+| 5 | Mika | [head5.glb](../public/models/head5.glb) | [body5.glb](../public/models/body5.glb) | [`mask`](https://aimpop.vercel.app/viewer/?id=5&pose=mask) |
 
 ## Edit in Blender
 
 | Editable scene | Generator | Where to start |
 | --- | --- | --- |
-| [heads.blend](../art/heads.blend) | [heads.py](../art/heads.py) | `hairbase` sets the palette and silhouette. `bangs` shapes the fringe. `fox`, `nami`, `momo`, `sora` and `rei` add details. |
+| [heads.blend](../art/heads.blend) | [heads.py](../art/heads.py) | `hairbase` sets the palette and silhouette. `bangs` shapes the fringe. `fox`, `nami`, `momo`, `sora`, `rei` and `mika` add details. |
 | [outfits.blend](../art/outfits.blend) | [outfits.py](../art/outfits.py) | `outfit`, `arm`, `glove` and `leg` build the clothing and moving parts. |
 | [weapon.blend](../art/weapon.blend) | [weapon.py](../art/weapon.py) | The construction pieces remain separate in the scene. The exporter joins them for the browser. |
 | [support.blend](../art/support.blend) | [support.py](../art/support.py) | The player's glove, wrist, cuff and sleeve share the rifle's coordinate system. |
@@ -111,6 +112,15 @@ In [partner.js](../src/partner.js), `solve` uses two equal-length segments to pl
 
 **Tune the grip in two places.** The transverse bar in `makePerch` sits at Y = 0.18, Z = 0.603. The resting wrist targets start at (±0.375, 0.419, 0.611). The vertical gap lets the fingers curl around the bar. The code compensates for the doll's lean before solving the arms. If you move the bar, move both wrist targets by the same amount, then check pointing and the return from a reaction.
 
+## Animate a wearable prop
+
+Play [Mika’s fox mask](https://aimpop.vercel.app/viewer/?id=5&pose=mask) on **Loop**. Rotate her a quarter turn to see how the ears clear her fringe. Select **Lucky paw** while the mask is down to check that it returns to its pin without snapping.
+
+1. In [heads.py](../art/heads.py), `mika_mask` models the mask facing forward, then stores its tilted hairpin pose on `FoxMask`. Its child `FoxBell` pivots where the cord meets the mask. Keep both names in the [packer](../art/pack.mjs) when changing the mesh.
+2. In [partner.js](../src/partner.js), `makeFoxMask` reads that rest pose. As `slide` runs from 0 to 1, the center moves to (0, −0.12, 1.15) in head coordinates, the rotation straightens and the mask grows to 1.86 times its original size. The extra forward offset peaks at 0.39 halfway through the move. Increase it for thicker bangs.
+3. The bell responds to the change in `slide`. The spring pulls it back toward its hanging angle while damping settles the swing. A second cue, `peek`, plays 1.95 seconds into the viewer pose. The shorter in-game version leaves the shot clock running.
+4. For [Lucky paw](https://aimpop.vercel.app/viewer/?id=5&pose=lucky), the wrist dips at 0.37 and 0.81 seconds, then the hands come together. If you retime those dips, change the two notes in [sound.js](../src/sound.js) as well.
+
 ## Animate a handheld prop
 
 Open [Nami’s foxtail](https://aimpop.vercel.app/viewer/?id=1&pose=fluff), turn on Loop and drag to a side view. The camera stays put. Her hand moves toward you, the stem bends and the tuft gets larger as it reaches the lens.
@@ -146,16 +156,16 @@ The AP-05 uses the center of the saddle as its origin. In Blender, −X points t
 
 The muzzle is at (−4.15, 0, −0.418) in Blender and (−4.15, −0.418, 0) in Three.js. If the barrel changes length or height, update the flash anchor in [world.js](../src/world.js). The sight mount is at (−1.34, 0.337, 0) in Three.js. See [weapon framing](weapon-framing.md) for the camera, aim alignment and shoulder position.
 
-## Add a sixth companion
+## Add a companion
 
 For a first fork, replacing an existing pair of GLBs in a local copy is the quickest way to test a new silhouette. For a permanent addition, **append** a new ID so saved scores and leaderboard rows keep referring to the original cast.
 
-1. Add `head5.glb` and `body5.glb` under `public/models`. For script-generated art, extend the name lists, dispatch functions, palettes, per-character dimensions and generation loops. The head generator currently uses `range(5)`.
+1. Add `head6.glb` and `body6.glb` for the next ID under `public/models`. For script-generated art, extend the name lists, dispatch functions, palettes, per-character dimensions and generation loops.
 2. Append a profile to `cast` in [data.js](../src/data.js) and a matching event script to [reactions.js](../src/reactions.js). Give the actor a distinct response to a hit, miss, comeback and broken streak.
-3. Extend the profile **and** indexed eye, mouth and accent tables in [face.js](../src/face.js). Update the portrait expression in [world.js](../src/world.js). Extend the voice and greeting tables and the index guard in [sound.js](../src/sound.js) for a unique voice.
-4. In [main.js](../src/main.js), change the selection wrap to `i = (i + cast.length) % cast.length`. Adjust `#partners` in [style.css](../src/style.css) and `#roster` in [viewer.css](../viewer/viewer.css) for six cards. Check both layouts on a phone.
-5. Update the partner bounds in [server/service.js](../server/service.js) and [shared/round.js](../shared/round.js) together. They currently accept IDs 0–4. A change to gameplay timing, such as a new reaction that stops the clock, also needs matching logic in [play.js](../src/play.js) and the verifier.
-6. Extend the cast-size checks in [test/reactions.mjs](../test/reactions.mjs) and [test/viewer.cjs](../test/viewer.cjs) and test the new ID through a full round. Check the original five as well.
+3. Extend the profile **and** indexed eye, mouth and accent tables in [face.js](../src/face.js). Update the portrait expression in [world.js](../src/world.js). Extend the voice and greeting tables in [sound.js](../src/sound.js) for a unique voice.
+4. Selection wraps using `cast.length`. The [lobby](../src/style.css) and [viewer](../viewer/viewer.css) add columns automatically. Check portrait crops, labels and tap targets on a phone.
+5. Extend `validPartner` in [shared/round.js](../shared/round.js). Both [session creation](../server/service.js) and replay use it to accept IDs 0–5. A change to gameplay timing, such as a new reaction that stops the clock, also needs matching logic in [play.js](../src/play.js) and the verifier.
+6. Extend the cast-size checks in [test/reactions.mjs](../test/reactions.mjs) and [test/viewer.cjs](../test/viewer.cjs) and test the new ID through a full round. Check the existing coaches as well.
 
 ## Pack and verify
 

@@ -1,6 +1,6 @@
 """AIMPOP | the atelier
 Run: blender -b --factory-startup --python aimpop/art/outfits.py
-The 5 rigged little outfits use the same local axis layout. Every panel,
+The six rigged little outfits use the same local axis layout. Every panel,
 ruffle, stitch, charm and shoe is a parametric 3D surface. Colours and
 ambient tints are vertex painted for a single draw per fabric part.
 """
@@ -219,10 +219,10 @@ def glove(hand,s,f):
     # L is camera-left, the character's right arm. With fingers down and
     # palm facing the camera, its thumb is at negative X. s points pinkyward.
     s=-s
-    liner=(ink,cream,skin,ink,plum)[i]
-    tip=(skin,cream,skin,skin,plum)[i]
-    trim=(hot,ice,raspberry,mint,gold)[i]
-    bare=i in (0,2,3)
+    liner=(ink,cream,skin,ink,plum,skin)[i]
+    tip=(skin,cream,skin,skin,plum,skin)[i]
+    trim=(hot,ice,raspberry,mint,gold,scarlet)[i]
+    bare=i in (0,2,3,5)
     pad_color=mix(tip,rose,.31) if bare else mix(tip,trim,.08)
     cuff=i in (0,3)
     def palm(p,t,k):
@@ -264,7 +264,7 @@ def glove(hand,s,f):
             (.03,.063,.054,.003,-s*.007),
             (.064,.010,.009,.005,0)
         ],lambda j,k:trim if j<=1 else liner,12,power=.91)
-    if bare:
+    if bare and i!=5:
         thumb.orb((-s*.127,-.021,-.131),(.022,.007,.024), 'ffccb9',9,5,rot(-.19,-s*.05,s*.24),.83)
 
     # Index has an independent base hinge for pointing. The remaining
@@ -314,7 +314,7 @@ def glove(hand,s,f):
             (r*.78,r*.53,r*.61,0,0),
             (r*.93,r*.19,r*.24,0,0)
         ],lambda j,n:mix(tip,pad_color,max(0,1-j*.16)),10,power=.93,shade=False)
-        if bare:
+        if bare and i!=5:
             # Tiny peach nail beds on the dorsal surface only.
             distal.orb((jx*.83,r*.83-.001,-b*.632),(r*.56,r*.166,b*.248),
                        'ffd0c0',8,5,rot(-.225,-dx*2),.8)
@@ -365,7 +365,7 @@ def arm(s):
         b.rings((0,0,0),[(-.537,.126),(-.518,.164),(-.431,.173),(-.401,.175),(-.38,.139)],pearl)
         b.piping((0,0,-.422),.17,.17,.014,mint)
         b.bow((0,-.17,-.456),.111,ink,False,mint)
-    else:
+    elif i==4:
         a.orb((0,0,-.278),(.135,.135,.355),skin)
         a.rings((0,0,0),[(-.187,.144),(-.152,.18),(-.08,.196),(.02,.177),(.116,.134),(.15,.03)],plum)
         a.piping((0,0,-.149),.18,.18,.015,gold,hardware=True)
@@ -375,12 +375,17 @@ def arm(s):
         for z,r in [(-.493,.235),(-.41,.224),(-.026,.155)]:
             b.piping((0,0,z),r,r,.01,gold,n=16,hardware=True)
         b.star((0,-.189,-.277),.076,gold,4)
+    elif i==5:
+        furisode(a,b,hand,s)
     glove(hand,s,f)
 
 def leg(s):
     f='L' if s<0 else 'R'
     k=Part('Leg'+f,(s*.655,-.12,.14))
     shoe=Part('Foot'+f,(0,0,-.483),k)
+    if i==5:
+        slippers(k,shoe,s)
+        return
     stocking=(ink,pearl,pearl,ink,plum)[i]
     k.rings((0,0,0),[(-.5,.111),(-.402,.128),(-.246,.143),(-.171,.163),(-.112,.172),(.011,.182),(.098,.156),(.161,.112),(.184,.052)],stocking,n=14)
     ribbon=(hot,ice,raspberry,mint,gold)[i]
@@ -519,17 +524,139 @@ def apron(t):
     t.orb((-.071,-.502,.406),(.024,.006,.012),'ff9ca7',9,5)
     t.star((.057,-.464,.544),.036,gold,4)
 
+# Mika's festival set. The same flower is an embroidered motif on the cloth
+# and a gold-edged enamel clasp on the obi. The radial notch splits each tip.
+scarlet='ed1935'; poppy='fa2440'; wine='b4194c'; damson='302338'
+thread='ffe1b7'; honey='ffd168'; azure='159cec'
+
+def sakura(part,xyz,r,m=identity,clasp=False,bend=0):
+    contour=(.81,.99,.94,.74,.44,.74,.94,.99)
+    if clasp:
+        rows=[(1,.04,honey),(1,-.07,honey),(.91,-.14,honey),(.84,-.15,cream),
+              (.54,-.22,pearl),(.46,-.24,scarlet),(.05,-.27,wine)]
+    else:
+        rows=[(1,.08,'ffd6ce'),(1,0,cream),(.86,-.067,pearl),(.08,-.09,'ffb7bb')]
+    rings=[]
+    for scale,y,c in rows:
+        ring=[]
+        for j in range(5*len(contour)):
+            a=-tau*j/(5*len(contour))
+            u=scale*contour[j%len(contour)]
+            x=sin(a)*u
+            ring.append(V(xyz)+m@V((x,y+bend*x*x,cos(a)*u))*r)
+        rings.append(ring)
+    part.grid(rings,lambda j,k:rows[j][2],caps=True)
+    part.orb(V(xyz)+m@V((0,-r*(.27 if clasp else .083),0)),r*.158,honey,8,5,hardware=True)
+
+def furisode(a,b,hand,s):
+    # Rounded shoulder and dropped bell sleeve. Keep the cuff on the forearm
+    # so the articulated fingers can fold around the rail independently.
+    a.rings((0,0,0),[(-.667,.057),(-.641,.123),(-.577,.184),(-.511,.197),
+        (-.444,.19),(-.289,.198),(-.156,.207),(-.064,.217),(.004,.209),
+        (.081,.177),(.133,.12),(.168,.046)],scarlet,20)
+    a.piping((0,0,-.116),.215,.215,.006,'c60b30')
+    a.piping((0,0,-.103),.216,.216,.005,'ff5363')
+    b.rings((0,0,0),[(-.564,.074),(-.516,.114),(-.378,.131),(-.29,.115)],skin,14)
+    # The first rings turn back inside the opening to form a padded lining.
+    profile=[(-.304,.128,wine),(-.407,.166,wine),(-.475,.203,'ff9b9f'),
+             (-.504,.212,cream),(-.513,.224,cream),(-.507,.238,cream),
+             (-.466,.244,cream),(-.459,.251,wine),(-.445,.259,scarlet),
+             (-.426,.258,poppy),(-.346,.243,poppy),(-.216,.218,scarlet),
+             (-.112,.201,scarlet),(-.064,.189,'ce1138'),(-.033,.195,scarlet),
+             (.033,.182,scarlet),(.11,.125,scarlet),(.151,.04,wine)]
+    b.rings((0,0,0),[p[:2] for p in profile],lambda j,k:profile[j][2],24)
+    b.piping((0,0,-.409),.255,.255,.008,thread,24)
+    b.piping((0,0,-.456),.249,.249,.007,wine,24)
+    for az,z,r,rad in [(1.00,-.258,.092,.230),(-1.48,-.258,.078,.230),(3.06,-.27,.063,.233)]:
+        sakura(b,(s*rad*sin(az),-rad*cos(az),z),r,rot(-.18,0,s*az),bend=r/(rad*2))
+    for az,z in [(.41,-.313),(1.54,-.198),(-.93,-.308)]:
+        rad=.181-.19*z
+        b.orb((s*rad*sin(az),-rad*cos(az),z),(.014,.008,.031),thread,8,4,rot(-.18,s*.49,s*az))
+    hand.piping((0,0,-.021),.112,.084,.013,wine,16)
+    hand.piping((0,0,-.033),.116,.085,.007,honey,16)
+
+def slippers(k,shoe,s):
+    k.rings((0,0,0),[(-.5,.111),(-.402,.128),(-.246,.143),(-.184,.148)],damson,n=14)
+    k.rings((0,0,0),[(-.26,.147),(-.22,.16),(-.136,.178),(-.097,.178),
+                       (-.054,.182),(.025,.184),(.098,.16),(.155,.116),(.186,.053)],scarlet,16)
+    k.piping((0,0,-.204),.165,.165,.016,cream,18)
+    k.piping((0,0,-.242),.152,.152,.009,wine,18)
+    # A single soft padded foot, with a blanket-stitched oval sole.
+    shoe.rings((0,0,0),[(-.221,.116,.184,-.065),(-.214,.161,.237,-.068),
+        (-.18,.193,.275,-.073),(-.122,.218,.302,-.081),(-.054,.228,.311,-.083),
+        (.016,.225,.301,-.083),(.075,.21,.263,-.063),(.119,.187,.212,-.032),
+        (.158,.16,.176,-.008),(.189,.136,.14),(.196,.104,.112)],'382a46',20,power=.91)
+    shoe.piping((0,-.067,-.204),.164,.242,.013,'1f172e',24)
+    shoe.orb((0,-.067,-.214),(.152,.231,.019),damson,16,6)
+    for j in range(14):
+        a=tau*j/14
+        shoe.tube([(.137*sin(b),-.067-.213*cos(b),-.223) for b in (a-.097,a+.097)],.006,'b3657d',5)
+    shoe.piping((0,-.004,.168),.161,.171,.02,scarlet,20)
+    shoe.piping((0,-.003,.184),.153,.155,.01,thread,20)
+    shoe.bow((0,-.266,.11),.127,scarlet,False,honey)
+    shoe.orb((0,-.298,.108),.031,honey,10,6,hardware=True)
+    sakura(shoe,(s*.117,-.364,-.037),.067,rot(.073,0,s*.619),bend=.20)
+
+def kimono(t):
+    # An underskirt peeks out where the padded lap curves over the knees.
+    def drape(p,a,j):
+        v=.023*cos(9*a+.28)*(1-j*.058)
+        return V((p.x*(1+v),p.y*(1+v),p.z+.117*sin(a)**2-.48*v))
+    panels=[(.10,.59,.395,damson),(.094,.66,.446,damson),(.101,.691,.456,damson),
+            (.119,.698,.462,damson),(.128,.688,.456,cream),(.153,.677,.449,cream),
+            (.156,.686,.456,wine),(.171,.693,.46,scarlet),(.19,.686,.455,scarlet),
+            (.262,.61,.422,poppy),(.304,.539,.387,scarlet),(.356,.46,.344,scarlet),
+            (.412,.417,.311,wine)]
+    t.rings((0,0,0),[row[:3] for row in panels],lambda j,k:panels[j][3],54,fn=drape)
+    # Red crossover with an ivory inner collar. The left lapel rides over
+    # the right, and both disappear under the sash.
+    t.orb((0,.024,.868),(.327,.30,.109),scarlet,20,8)
+    for s in (-1,1):
+        path=[(s*.24,.021,.906),(s*.23,-.131,.91),(s*.202,-.218,.878),
+              (s*.109,-.309,.815),(0,-.339,.736),(-s*.101,-.296,.668),(-s*.19,-.205,.563)]
+        if s<0:path=path[:5]
+        t.tube([(x,y-.018,z+.039) for x,y,z in path],.032,cream,8)
+        t.tube(path,.049,'c10f2b',8)
+        t.tube([(x,y-.018,z+.009) for x,y,z in path],.043,poppy,8)
+    # The thin blue obiage and golden cord frame a large enamel blossom.
+    t.rings((0,0,0),[(.344,.451,.359),(.356,.469,.373),(.39,.46,.366),
+        (.523,.433,.351),(.604,.453,.361),(.633,.446,.357),(.646,.414,.338)],damson,32)
+    t.rings((0,0,0),[(.58,.443,.357),(.596,.459,.37),(.618,.463,.37),
+        (.645,.457,.364),(.662,.422,.343)],azure,32)
+    t.piping((0,0,.369),.469,.371,.008,'9f5062',32)
+    t.piping((0,0,.482),.454,.36,.016,honey,32,hardware=True)
+    for x,z in [(-.174,.482),(.102,.482)]:
+        y=-.37*sqrt(1-(x/.453)**2)
+        t.orb((x,y,z),(.031,.024,.046),honey,10,6,hardware=True)
+    sakura(t,(-.165,-.357,.484),.062,rot(0,0,-.28),bend=.064)
+    for j in range(2):
+        t.tube([(.124,-.416,.409),(.21,-.415+j*.013,.359+j*.02),
+                (.264,-.411+j*.009,.285+j*.02),(.286,-.399,.23)],.011,honey,6)
+    t.orb((.286,-.412,.231),.033,honey,10,7,hardware=True)
+    t.rings((.286,-.415,.206),[(-.124,.043),(-.118,.052),(-.074,.039),(-.012,.03),(.005,.02)],wine,9)
+    t.piping((.286,-.416,.177),.033,.033,.01,thread,12)
+    sakura(t,(.105,-.395,.49),.157,rot(0,0,.138),clasp=True)
+    # Double fan bow at the back, with an embroidered flower on its knot.
+    t.bow((0,.365,.50),.493,damson,True,scarlet)
+    t.bow((0,.428,.508),.348,scarlet,False,azure)
+    for s in (-1,1):
+        t.tube([(s*.077,.483,.526),(s*.17,.526,.571),(s*.254,.518,.624)],
+               [.016,.014,.006],honey,6)
+        t.tube([(s*.077,.483,.499),(s*.172,.526,.483),(s*.245,.519,.444)],
+               [.014,.013,.005],wine,6)
+    sakura(t,(0,.527,.504),.128,rot(0,0,pi),clasp=True)
+
 def outfit():
     t=Part('Torso')
-    cloth=(hot,navy,pink,ink,red)[i]
     # Seat, thigh and knee connection
-    t.orb((0,0,.182),(.497,.315,.202),(ink,navy,pink,ink,plum)[i],18,8)
+    lining=(ink,navy,pink,ink,plum,scarlet)[i]
+    t.orb((0,0,.182),(.497,.315,.202),lining,18,8)
     for s in (-1,1):
-        t.orb((s*.447,-.068,.183),(.345,.193,.18),(ink,navy,'ffbfd2',ink,plum)[i],14,8,rot(0,s*.044,-s*.162))
-        t.orb((s*.443,-.07,.237),(.227,.215,.159),(ink,navy,pink,ink,plum)[i],12,6,rot(0,s*.26,-s*.162))
+        t.orb((s*.447,-.068,.183),(.345,.193,.18),'ffbfd2' if i==2 else lining,14,8,rot(0,s*.044,-s*.162))
+        t.orb((s*.443,-.07,.237),(.227,.215,.159),lining,12,6,rot(0,s*.26,-s*.162))
     t.orb((0,0,.944),(.191,.196,.206),skin,12,7)
     body=[(.183,.278,.219),(.232,.4,.319),(.325,.421,.328),(.413,.377,.301),(.517,.361,.302),(.634,.405,.326),(.738,.45,.329),(.818,.45,.315),(.886,.38,.27),(.926,.239,.221),(.949,.144,.139)]
-    t.rings((0,0,0),body,(cream,navy,pink,pearl,plum)[i],24)
+    t.rings((0,0,0),body,(cream,navy,pink,pearl,plum,scarlet)[i],24)
     if i==0:
         # Cropped bomber in layered panels
         t.orb((0,.086,.851),(.532,.418,.201),hot,18,8)
@@ -602,12 +729,14 @@ def outfit():
             t.rings((s*.273,-.364,.217),[(-.084,.044),(.03,.022),(.071,.014)],red,8)
             t.tube([(s*.032,-.391,.423),(s*.212,-.379,.349),(s*.269,-.371,.296)],.01,gold,n=7,hardware=True)
             t.orb((s*.271,-.37,.276),.028,gold,7,5,hardware=True)
+    elif i==5:
+        kimono(t)
 
 hot='ff702b';navy='222259';blue='575ee6';ice='6fcaff'
 pink='ff9aba';raspberry='e73974';mint='72efd0'
 plum='371f40';red='dc2046'
 
-for i,name in enumerate(['Yuzu','Nami','Momo','Sora','Rei']):
+for i,name in enumerate(['Yuzu','Nami','Momo','Sora','Rei','Mika']):
     parts=[]
     collection=bpy.data.collections.new(name)
     sc.collection.children.link(collection)
@@ -623,7 +752,7 @@ for i,name in enumerate(['Yuzu','Nami','Momo','Sora','Rei']):
     bpy.ops.export_scene.gltf(filepath=str(models/('body%d.glb'%i)),use_selection=True,export_format='GLB',export_vertex_color='MATERIAL',export_normals=True,export_animations=False)
     anchor=bpy.data.objects.new(name,None)
     collection.objects.link(anchor)
-    anchor.location.x=(i-2)*2.65
+    anchor.location.x=(i-2.5)*2.65
     anchor.empty_display_size=.1
     for part in parts:
         ob=part.obj; ob.select_set(False)
@@ -648,7 +777,7 @@ for space in (s for a in bpy.context.screen.areas for s in a.spaces if s.type=='
     space.shading.color_type='VERTEX'
     space.shading.show_cavity=True
     space.shading.cavity_type='WORLD'
-    space.region_3d.view_distance=9
+    space.region_3d.view_distance=10.6
     space.region_3d.view_rotation=Euler((pi*.46,0,.12)).to_quaternion()
     space.region_3d.view_perspective='ORTHO'
 sc.render.engine='BLENDER_WORKBENCH'

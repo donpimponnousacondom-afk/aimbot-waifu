@@ -2,7 +2,7 @@
 
 **[Play the 30-second challenge](https://aimpop.vercel.app/) · [Open the 3D character viewer](https://aimpop.vercel.app/viewer/) · [Fork the project](https://github.com/donpimponnousacondom-afk/aimbot-waifu/fork) · [Run locally](#run-locally) · [Reuse the art](ATTRIBUTION.md)**
 
-Pick one of five tiny coaches and try to hold a streak on a rooftop shooting range. Miss three times in a row with Yuzu and she takes matters into her own hands.
+Pick one of six tiny coaches and try to hold a streak on a rooftop shooting range. Miss three times in a row with Yuzu and she takes matters into her own hands.
 
 | Shoulder view · current build | Yuzu’s jump · earlier build |
 | --- | --- |
@@ -13,12 +13,20 @@ These are Chromium captures of the game. Select either animation for the full MP
 
 ## Meet the coaches in 3D
 
-The [character viewer](https://aimpop.vercel.app/viewer/) lets you play 21 shared reactions on each of the five coaches, plus two of Nami’s own. No installation or missed shots required.
+The [character viewer](https://aimpop.vercel.app/viewer/) lets you play 21 shared reactions on each of the six coaches. Mika and Nami each have two extra reactions. No installation or missed shots required.
 
-[Yuzu facepalms](https://aimpop.vercel.app/viewer/?id=0&pose=palm) · [Nami dusts the lens](https://aimpop.vercel.app/viewer/?id=1&pose=fluff) · [Momo rallies](https://aimpop.vercel.app/viewer/?id=2&pose=rally) · [Sora inspects](https://aimpop.vercel.app/viewer/?id=3&pose=inspect) · [Rei looks smug](https://aimpop.vercel.app/viewer/?id=4&pose=smug)
+[Mika hides behind her mask](https://aimpop.vercel.app/viewer/?id=5&pose=mask) · [Yuzu facepalms](https://aimpop.vercel.app/viewer/?id=0&pose=palm) · [Nami dusts the lens](https://aimpop.vercel.app/viewer/?id=1&pose=fluff) · [Momo rallies](https://aimpop.vercel.app/viewer/?id=2&pose=rally) · [Sora inspects](https://aimpop.vercel.app/viewer/?id=3&pose=inspect) · [Rei looks smug](https://aimpop.vercel.app/viewer/?id=4&pose=smug)
 
 * Drag or swipe to rotate, or turn on automatic rotation. Zoom with the wheel, a pinch or the + and − buttons. With the model focused, use the arrow keys to rotate and Home to reset.
 * Pick a reaction, replay it or turn on **Loop**. Tap the speaker for sound. **Copy link** shares the selected coach and reaction.
+
+### Mika’s lucky charm
+
+[<img src="reference/AIMPOP-Mika.webp" width="328" alt="Mika slides a fox mask over her face, peeks out with a wink and beckons with her lucky paw.">](https://github.com/donpimponnousacondom-afk/aimbot-waifu/raw/refs/heads/main/reference/AIMPOP-Mika.mp4)
+
+[Watch with sound](reference/AIMPOP-Mika.mp4) · [Fox mask](https://aimpop.vercel.app/viewer/?id=5&pose=mask) · [Lucky paw](https://aimpop.vercel.app/viewer/?id=5&pose=lucky)
+
+Select Mika in the lobby and watch the bell when her mask pops back up. Tap her card again for a wish. [See how the mask and bell move](docs/models.md#animate-a-wearable-prop).
 
 ### Nami’s field experiment
 
@@ -39,7 +47,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL Vite prints. The local game saves personal bests in the browser. The **Offline** badge means the online leaderboard is unavailable. The range, all three difficulties and all five companions still work.
+Open the URL Vite prints. The local game saves personal bests in the browser. The **Offline** badge means the online leaderboard is unavailable. The range, all three difficulties and all six companions still work.
 
 Open `/viewer/` on that same server for the full [character viewer](viewer/). For a minimal Three.js example you can adapt, open `/examples/companion.html?id=0` and click the canvas to cycle through gestures. Try IDs 0 through 4.
 
@@ -71,7 +79,7 @@ Hold the right mouse button and the front post folds down as the reflex window r
 
 Each companion combines a head and a body exported from Blender, a face drawn at runtime and named joints driven by JavaScript. The hand targets use inverse kinematics. A reaction selects a line, sound and pose, then the animation blends the eyes, mouth, ears, hands and torso into the new expression. The menu portraits, gameplay models and results screen all use the same characters.
 
-The [model guide](docs/models.md) walks through editing and exporting each part, preserving pivots during compression and adding a sixth companion.
+The [model guide](docs/models.md) walks through editing and exporting each part, preserving pivots during compression and adding a new companion.
 
 ## Controls
 
@@ -92,6 +100,7 @@ Click the selected card or the 3D companion in the loadout to try different reac
 * Momo pumps her fists, counts streaks and celebrates comebacks.
 * Sora adjusts her glasses and grades every shot. Her letter grades have no effect on points.
 * Rei bets on the targets. Watch her start to sulk as the hits pile up.
+* Mika lends you luck on a bullseye. After three mistakes in a row, she puts on her fox mask and denies seeing anything.
 
 ## Build a static site
 
@@ -167,7 +176,9 @@ npm run test:camera
 npm run test:online
 ```
 
-The [viewer test](test/viewer.cjs) opens the production build in Chromium. It triggers all 107 coach and reaction combinations, checks rotation and playback controls, then opens a shared reaction link on a simulated phone.
+To check the rifle with Mika in the saddle, run `COACH=5 MOTION=1 node test/framing.cjs capture-work/mika-range`. It captures hip fire, the jump and the view through the sight. Each coach uses the same alignment checks.
+
+The [viewer test](test/viewer.cjs) opens the production build in Chromium. It triggers all 130 coach and reaction combinations, checks rotation and playback controls, then opens a shared reaction link on a simulated phone.
 
 The proof test compares three full rounds to the server replay. The online test uses two independent browser contexts, the actual HTTP handler and an in-memory storage adapter. It checks the public name, active count, verification receipt and podium without adding a test player to the real board.
 
@@ -198,7 +209,7 @@ sh art/record.sh
 
 The [capture script](art/capture-demo.cjs) opens a local, unranked round, fixes the target positions and advances the game clock at 30 frames per second. It plays the right-click sequence, fires a bullseye and triggers Yuzu’s slap. Change the mouse positions and shot frames there to direct another take. The [audio renderer](art/render-audio.cjs) plays the recorded sound events through the game’s Web Audio synthesizer. The result is `capture-work/AIMPOP-Shoulder.mp4`. The checked-in movies stay intact.
 
-To record Nami, run `sh art/record.sh nami`. The [character capture](art/capture-nami.cjs) frames the viewer as a square, hides the controls, and triggers the three poses on a fixed clock. Change the frame numbers in `shots` and the matching sound offsets in `events` together. The output is `capture-work/AIMPOP-Nami.mp4`.
+Run `sh art/record.sh mika` or `sh art/record.sh nami` for a square viewer clip. The [capture script](art/capture-character.cjs) hides the controls and advances a fixed clock. Edit `shots` to change the pose sequence and `accents` to time extra sound cues in seconds. The finished clip goes to `capture-work/AIMPOP-Mika.mp4` or `capture-work/AIMPOP-Nami.mp4`.
 
 ## License and credits
 

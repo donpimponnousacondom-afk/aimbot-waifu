@@ -3,10 +3,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {cast, modes} from '../src/data.js'
 import {makeCoach} from '../src/reactions.js'
+import {validPartner} from '../shared/round.js'
 
 const poses = new Set([
   'angry', 'cheer', 'inspect', 'laugh', 'palm', 'panic', 'pout', 'proud',
-  'rage', 'rally', 'salute', 'shy', 'slap', 'smug', 'think', 'wave', 'wince','fluff','brag'
+  'rage', 'rally', 'salute', 'shy', 'slap', 'smug', 'think', 'wave', 'wince','fluff','brag','mask','lucky'
 ])
 const soundFor = {palm:'facepalm', slap:'angry'}
 const hit = (streak = 1, extra = {}) => ({event:'hit', streak, age:.6, ...extra})
@@ -73,8 +74,23 @@ test('Rei supports the targets, including in the results screen', () => {
   assert.equal(rei({event:'lose'}).pose, 'laugh')
 })
 
-test('the same run produces five distinct gesture sequences', () => {
-  assert.equal(cast.length, 5)
+test('Mika grants a wish on a bullseye and hides on the third miss', () => {
+  const mika = makeCoach(5)
+  assert.equal(cast[5].intro, 'mask')
+  assert.equal(makeCoach(5)({event:'tease'}).pose,'lucky')
+  assert.equal(mika(start).pose,'lucky')
+  assert.equal(mika(bull(1)).pose,'lucky')
+  assert.deepEqual([miss(),timeout(2),miss(3)].map(mika).map(r=>r.pose), ['inspect','pout','mask'])
+  assert.equal(mika(hit(1,{comeback:true})).pose,'lucky')
+})
+
+test('ranked play accepts exactly the roster IDs', () => {
+  for (const id of cast.keys()) assert.ok(validPartner(id))
+  for (const invalid of [-1,5.1,'5',null,cast.length]) assert.equal(validPartner(invalid),false)
+})
+
+test('the same run produces six distinct gesture sequences', () => {
+  assert.equal(cast.length, 6)
   const run = [start, hit(), bull(2), bull(3), miss(), timeout(2), miss(3)]
   const signatures = cast.map((_, id) => run.map(makeCoach(id)).map(r => r.pose).join('/'))
   assert.equal(new Set(signatures).size, cast.length)
@@ -105,6 +121,7 @@ for (const [id, partner] of cast.entries()) {
           assert.notEqual(text, previous, 'Repeated line for ' + cue.event)
           if (id !== 0) assert.notEqual(pose, 'slap')
           if (id !== 1) assert.ok(pose !== 'fluff' && pose !== 'brag')
+          if (id !== 5) assert.ok(pose !== 'mask' && pose !== 'lucky')
           previous = text
           lines.add(text)
           seen.add(pose)

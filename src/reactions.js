@@ -87,6 +87,23 @@ const scripts = [
     spiral: [['rally','Go, team circles!'],['laugh',cast[4].miss[2]],['proud','I’ll take my trophy.']],
     win: [['pout',cast[4].hit[2]],['rage','Who let you practice?!']],
     lose: [['laugh','The targets send their love.'],['smug','Pleasure doing business.']]
+  },
+  { // Mika claims the little fox on her head is responsible for all the luck.
+    start: [['lucky','One wish. Aim well.'],['salute','Bell check.'],['inspect','I consulted the fox.']],
+    tease: [['lucky','One free wish.'],['mask','No Mika here.'],['smug','That costs a dumpling.'],['shy','My ears are sewn on.']],
+    hit: [['proud',cast[5].hit[0]],['inspect','As foretold.'],['smug','You may thank the fox.'],['wave','Another, please.']],
+    fast: [['panic','I hadn’t wished yet!'],['wince','My stitches!']],
+    bull: [['lucky','Wish granted.'],['shy','My bell skipped a beat.'],['proud',cast[5].hit[1]]],
+    double: [['shy','My cheeks are warm.'],['cheer','Two for two!']],
+    streak: [['lucky',cast[5].hit[2]],['laugh','The fox is dancing.'],['rally','Make it a festival!']],
+    comeback: [['lucky','Found your luck.'],['smug','I fixed the charm.'],['shy','You came back for me.']],
+    miss: [['inspect',cast[5].miss[0]],['think','A warning shot.'],['pout','How very peaceful.']],
+    broken: [['mask','Nobody tell the fox.'],['wince','We were on a roll.']],
+    time: [['think','It had to go.'],['pout','I aged a year.'],['inspect','Waiting for a sign?']],
+    again: [['pout',cast[5].miss[1]],['palm','I’ll light more incense.'],['think','Is this thing stuffed?']],
+    spiral: [['mask',cast[5].miss[2]],['mask','You have no witnesses.'],['mask','Please leave a message.']],
+    win: [['lucky','Keep the charm.'],['shy','That was worth a wish.']],
+    lose: [['palm','I’ll sew us more luck.'],['pout','The fox needs a nap.']]
   }
 ]
 

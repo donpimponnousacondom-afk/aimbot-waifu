@@ -66,8 +66,10 @@ export function viewport(cue){
  function thumbnail(p,t){
     const c=document.querySelectorAll('.card canvas')[p.id]
     let head=p.head,neck=p.neck
+    thumbCam.zoom=p.id===5?.87:1
+    thumbCam.updateProjectionMatrix()
     thumbScene.add(head);head.rotation.set(-.03,p.id%2?.13:-.11,.03*(p.id-2))
-    p.face.update(t,.03,{happy:[.15,.04,.68,.28,.21][p.id],anger:0,sad:0,surprise:0,blush:.23,closed:0,talk:0,gazeX:0,gazeY:0})
+    p.face.update(t,.03,{happy:[.15,.04,.68,.28,.21,.23][p.id]??.22,anger:0,sad:0,surprise:0,blush:.23,closed:0,talk:0,gazeX:0,gazeY:0})
     renderer.setViewport(0,0,168,168);renderer.clear();renderer.render(thumbScene,thumbCam)
     let s=Math.round(168*renderer.getPixelRatio())
     c.getContext('2d').drawImage(renderer.domElement,0,renderer.domElement.height-s,s,s,0,0,c.width,c.height)

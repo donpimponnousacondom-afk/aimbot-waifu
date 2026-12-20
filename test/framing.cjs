@@ -49,6 +49,14 @@ async function main(){
   await page.goto(server.resolvedUrls.local[0])
   await page.waitForSelector('body.ready')
   await page.evaluate(()=>document.fonts.ready)
+  if(process.env.COACH){
+    const id=Number(process.env.COACH)
+    assert.ok(Number.isInteger(id)&&id>=0)
+    const card=page.locator('[data-action=pick][data-val="'+id+'"]')
+    if(await card.getAttribute('aria-pressed')!=='true')await card.click()
+    await page.waitForSelector('[data-action=start]:enabled')
+    assert.equal(await card.getAttribute('aria-pressed'),'true')
+  }
   await page.locator('[data-action=diff]').first().click()
   await page.locator('[data-action=start]').click()
   await page.mouse.move(width/2,height/2)

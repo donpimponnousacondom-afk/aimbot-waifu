@@ -12,6 +12,11 @@ const hand=path('M6 17V9.5a1.7 1.7 0 0 1 3.4 0V13 6.5a1.7 1.7 0 0 1 3.4 0V12 5a1
  +path('M19.6 14.7q-4 0-4.8 4', 'none',1.65)
 
 const drawings={
+  mask:path('M4 13Q2 8 3 2Q8 3 11 7Q14 6 17 7Q20 3 25 2Q26 8 24 13Q25 19 14 26Q3 19 4 13Z',cream)
+    +path('M4 12L4 4L10 8L7 9ZM24 12L24 4L18 8L21 9ZM14 8L16 11L14 14L12 11Z',coral,.7,coral)
+    +path('M7 13Q8 16 11 16M21 13Q20 16 17 16M13 21H15')+path('M6 17L9 19M22 17L19 19','none',1.6,coral),
+  lucky:dot(6,12,3,cream,2)+dot(12,7,3.3,cream,2)+dot(19,8,3,cream,2)+dot(23,14,2.7,cream,2)
+    +path('M5 21C5 17 10 12 14 12S23 18 22 22S17 24 14 23S5 26 5 21Z',coral)+twinkle(14,18,.84),
   fluff:path('M5 26Q8 16 15 13')+path('M12 15Q9 11 13 8L16 7L16 5L21 5L24 2Q25 12 20 15Q16 18 12 15Z','#daec92')
     +path('M13 14Q16 11 20 9','none',1.6,'#769349')+twinkle(6,7,.87)+twinkle(21,21,.78),
   brag:face(sky)+path('M6 12L11 13M17 13L22 12M11 16Q12 18 14 16Q16 18 17 16')

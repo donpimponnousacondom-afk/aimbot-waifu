@@ -11,7 +11,7 @@ for(let f of (await readdir('public/models')).filter(f=>f.endsWith('.glb'))){
  // separate from the Blender pivots that the animation code rotates and scales.
  const pivots=new Map()
  for(const joint of doc.getRoot().listNodes()){
-  if(!/^(?:Upper|Lower|Hand|Fingers|Index|Thumb|Leg|Ear|Tail|Sprout|(?:Index|Middle|Ring|Pinky)Tip)[LR]?$/.test(joint.getName()))continue
+  if(!/^(?:Upper|Lower|Hand|Fingers|Index|Thumb|Leg|Ear|Tail|Sprout|FoxMask|FoxBell|(?:Index|Middle|Ring|Pinky)Tip)[LR]?$/.test(joint.getName()))continue
   pivots.set(joint, joint.getMatrix().slice())
   if(joint.getMesh()){
    joint.addChild(doc.createNode(joint.getName()+'Shape').setMesh(joint.getMesh()))

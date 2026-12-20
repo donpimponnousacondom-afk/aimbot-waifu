@@ -40,9 +40,11 @@ function speech(text){
 let requestNumber=0
 async function select(i,first=false){
  let req=++requestNumber
- i=(i+5)%5;settings.id=i;save()
+ i=Number.isInteger(i)?((i%cast.length)+cast.length)%cast.length:0
+ settings.id=i;save()
  const c=cast[i]
- $('#openViewer').href='/viewer/?id='+i+(c.intro==='fluff'?'&pose=fluff':'')
+ const signature=c.intro==='fluff'||c.intro==='mask'
+ $('#openViewer').href='/viewer/?id='+i+(signature?'&pose='+c.intro:'')
  $('#openViewer').setAttribute('aria-label','Open 3D Viewer with '+c.name)
  $$('.card').forEach((el,j)=>el.setAttribute('aria-pressed',j===i))
  document.body.style.setProperty('--tint',c.paper);document.body.style.setProperty('--accent',c.tone)
@@ -53,8 +55,8 @@ async function select(i,first=false){
   if(!await world.select(i)||req!==requestNumber)return
   document.body.classList.add('ready')
   ready=true;startBtn.disabled=false
-  if(!first)say(c.intro==='fluff'?'fluff':'wave')
-  if(!first||c.intro==='fluff')world.react(c.intro)
+  if(!first)say(signature?c.intro:'wave')
+  if(!first||signature)world.react(c.intro)
  }catch(err){console.error(err);toast('Couldn’t load '+c.name+'. Select her to retry.')}
 }
 function modalOpen(type,html,closable=true){
